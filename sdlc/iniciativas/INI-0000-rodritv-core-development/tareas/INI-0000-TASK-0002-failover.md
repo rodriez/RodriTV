@@ -1,0 +1,31 @@
+# INI-0000-TASK-0002: Failover entre señales
+
+- **Iniciativa:** INI-0000
+- **Tipo:** funcionalidad
+- **Estado:** pendiente
+- **Colaborador:** Rodrigo Frias
+- **Asignada a:** nadie
+- **Rama:** INI-0000-TASK-0002
+- **Proyecto:** core
+- **Integrable sola:** sí
+- **Riesgo:** medio
+- **Tamaño:** M
+- **Presupuesto:** M 4 %
+- **Consumo real:**
+- **Iteraciones:** 0/3
+- **Forzada por el colaborador:** no
+
+## Qué y para qué
+Cambiar de señal cuando la actual se corta (FEAT-0012).
+
+## Criterios de aceptación
+- [ ] La señal inicial es la de menor valor de prioridad; las señales con `needBrowser` se saltan.
+- [ ] Al fallar una señal se pasa a la siguiente por prioridad, sin que el televidente tenga que hacer nada.
+- [ ] La señal que responde se mantiene; no se vuelve a una anterior solo porque se recuperó.
+- [ ] Si fallan todas, Core espera 30 segundos y reintenta desde la primera, hasta que alguna responda.
+
+## Dependencias
+- INI-0000-TASK-0001
+
+## Runbooks
+- ninguno
