@@ -17,6 +17,18 @@ type Channel struct {
 	Logo         string
 	ListPosition int
 	Status       ChannelStatus
+	Signals      []Signal
+}
+
+// Signal is a streaming source of a channel.
+type Signal struct {
+	URL                string
+	Priority           int
+	NeedBrowser        bool
+	NeedRefresh        bool
+	RefreshRateSeconds int
+	BufferEnabled      bool
+	BufferSize         int
 }
 
 // Active reports whether the channel belongs to the published list.

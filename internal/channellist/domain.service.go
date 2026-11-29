@@ -67,3 +67,19 @@ func (srv *Service) ListChannels() ([]Channel, error) {
 
 	return srv.channels, nil
 }
+
+// GetChannel looks up a published channel.
+//
+// Parameters:
+//   - id: channel identifier.
+//
+// Returns the channel, or ErrChannelNotFound if it is not in the list.
+func (srv *Service) GetChannel(id string) (Channel, error) {
+	for _, c := range srv.channels {
+		if c.ID == id {
+			return c, nil
+		}
+	}
+
+	return Channel{}, ErrChannelNotFound
+}

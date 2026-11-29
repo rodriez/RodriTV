@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/rodriez/RodriTV/internal/broadcast"
 	"github.com/rodriez/RodriTV/internal/channellist"
 )
 
@@ -14,6 +15,9 @@ var (
 	channelSource      channellist.APIChannelSource
 	channelListService channellist.Service
 	channelListHandler channellist.Handler
+	hlsExtractor       broadcast.HLSExtractor
+	broadcastService   broadcast.Service
+	broadcastHandler   broadcast.Handler
 )
 
 func main() {
@@ -21,9 +25,10 @@ func main() {
 
 	initConfig()
 	initChannelListHandler(ctx, &conf)
+	initBroadcastHandler()
 	initRoutes()
 
 	fmt.Println("Initializing RodriTV core server...")
 
-	log.Fatal(http.ListenAndServe(":9291", nil))
+	log.Fatal(http.ListenAndServe(":9291", allowAnyOrigin(http.DefaultServeMux)))
 }

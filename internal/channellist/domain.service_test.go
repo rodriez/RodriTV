@@ -66,3 +66,16 @@ func (s *ServiceTestSuite) TestLoadWithoutChannels() {
 	s.Require().NoError(listErr)
 	s.Empty(list)
 }
+
+func (s *ServiceTestSuite) TestGetChannel() {
+	active := s.channel("a", 1, channellist.ChannelStatusActive)
+	s.source.EXPECT().ListChannels(gomock.Any()).Return([]channellist.Channel{active, s.channel("p", 2, "PAUSED")}, nil)
+	s.Require().NoError(s.service.Load(context.Background()))
+
+	found, err := s.service.GetChannel("a")
+	_, pausedErr := s.service.GetChannel("p")
+
+	s.NoError(err)
+	s.Equal(active, found)
+	s.ErrorIs(pausedErr, channellist.ErrChannelNotFound)
+}
