@@ -3,7 +3,7 @@
 - **Id:** INI-0000
 - **Colaborador:** Rodrigo Frias
 - **Petición:** `sdlc/peticiones/2026-11-29-rodritv-core.md`
-- **Estado:** aprobada
+- **Estado:** en curso
 - **Presupuesto de planificación:** 4 % — **Consumo real:** sin dato
 
 ## Valor
