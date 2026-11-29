@@ -1,6 +1,7 @@
 package tvchannels_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -405,4 +406,39 @@ func (s *HandlerTestSuite) TestListChannelsWithServiceSuccessfully() {
 
 func TestHandler(t *testing.T) {
 	suite.Run(t, new(HandlerTestSuite))
+}
+
+func (s *HandlerTestSuite) TestAddChannelSendsLogoToService() {
+	addChannelReq := s.validAddChannelRequest()
+	body, _ := json.Marshal(addChannelReq)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/channels", strings.NewReader(string(body)))
+
+	var received tvchannels.TvChannel
+	s.service.EXPECT().AddChannel(req.Context(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, candidate tvchannels.TvChannel) (tvchannels.TvChannel, error) {
+			received = candidate
+			return candidate, nil
+		})
+	handler := tvchannels.NewHandler(s.service)
+	handler.AddChannel(httptest.NewRecorder(), req)
+
+	s.Equal(addChannelReq.Logo, received.Logo)
+}
+
+func (s *HandlerTestSuite) TestReplaceChannelSendsLogoToService() {
+	replaceReq := s.validAddChannelRequest()
+	body, _ := json.Marshal(replaceReq)
+	req := httptest.NewRequest(http.MethodPut, "/api/v1/channels/id", strings.NewReader(string(body)))
+	req.SetPathValue("channel_id", s.existingTvChannel().ID)
+
+	var received tvchannels.TvChannel
+	s.service.EXPECT().ReplaceChannel(req.Context(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, candidate tvchannels.TvChannel) (tvchannels.TvChannel, error) {
+			received = candidate
+			return candidate, nil
+		})
+	handler := tvchannels.NewHandler(s.service)
+	handler.ReplaceChannel(httptest.NewRecorder(), req)
+
+	s.Equal(replaceReq.Logo, received.Logo)
 }

@@ -47,6 +47,7 @@ func (req *TvChannelRequest) ToChannel() TvChannel {
 	return TvChannel{
 		ID:           req.ID,
 		Name:         req.Name,
+		Logo:         req.Logo,
 		ListPosition: req.ListPosition,
 		Status:       req.Status,
 		Signals:      signals,

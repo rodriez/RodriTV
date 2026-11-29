@@ -181,7 +181,7 @@ func (s *RepositoryTestSuite) TestGetByIDWithInvalidStoredJson() {
 
 	// Valid for the JSON column, but it is not a list of signals
 	_, err := s.pool.Exec(context.Background(),
-		`INSERT INTO channels (id, name, list_position, status, signals) VALUES ($1, 'Telefe', 1, 'PAUSED', '{}')`, id)
+		`INSERT INTO channels (id, name, logo, list_position, status, signals) VALUES ($1, 'Telefe', '', 1, 'PAUSED', '{}')`, id)
 	s.Require().NoError(err)
 
 	repo := s.repository()
@@ -344,7 +344,7 @@ func (s *RepositoryTestSuite) TestListWithInvalidStoredJson() {
 
 	// Valid for the JSON column, but it is not a list of signals
 	_, err := s.pool.Exec(context.Background(),
-		`INSERT INTO channels (id, name, list_position, status, signals) VALUES ('9f1c2d4e-5b6a-4c7d-8e9f-0a1b2c3d4e5f', 'El Trece', 2, 'PAUSED', '{}')`)
+		`INSERT INTO channels (id, name, logo, list_position, status, signals) VALUES ('9f1c2d4e-5b6a-4c7d-8e9f-0a1b2c3d4e5f', 'El Trece', '', 2, 'PAUSED', '{}')`)
 	s.Require().NoError(err)
 
 	list, err := repo.List(context.Background())
