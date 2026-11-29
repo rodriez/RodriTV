@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-RodriTV is a TV channel aggregator: it ingests feeds from various sources and is meant to broadcast them as a unified IPTV playlist. So far only the channel CRUD API exists (Go 1.27, PostgreSQL via pgx, standard library `net/http` routing).
+RodriTV is a TV channel aggregator: it ingests feeds from various sources and is meant to broadcast them as a unified IPTV playlist. So far there is the channel CRUD API and the first part of RodriTV Core, which publishes the `.m3u` list (Go 1.27, PostgreSQL via pgx, standard library `net/http` routing).
 
-Product documentation is in Spanish: `docs/main.md` (overview, components, glossary) and `docs/manual.md` (expected behavior, with stable `FEAT-XXXX` identifiers). It describes the target product, so parts of it are not implemented yet: RodriTV Web and RodriTV Core do not exist, and the API does not yet purge `DELETED` channels on startup (FEAT-0004).
+Product documentation is in Spanish: `docs/main.md` (overview, components, glossary) and `docs/manual.md` (expected behavior, with stable `FEAT-XXXX` identifiers). It describes the target product, so parts of it are not implemented yet: RodriTV Web does not exist, RodriTV Core does not serve the `.m3u8` endpoints yet, and the API does not yet purge `DELETED` channels on startup (FEAT-0004).
 
 ## Repository structure and design principles
 
@@ -37,6 +37,7 @@ go test ./internal/tvchannels -run TestService
 go test ./internal/tvchannels -run TestHandler -testify.m TestAddChannelWithInvalidJson
 
 DATABASE_URL=postgres://... go run ./cmd/api   # listens on :9290
+API_URL=http://localhost:9290 go run ./cmd/core   # listens on :9291
 
 make install    # build and start the docker-compose stack (asks for a DB password)
 make uninstall  # remove the stack AND its data
@@ -72,9 +73,11 @@ Things that span several files:
 - **Signals:** `TvSignalSet` is a fixed `[5]TvSignal` array, and zero-valued slots mean "unused" (skipped by validation and responses). It is stored as one JSON column on `channels`, using the Go field names because `TvSignal` has no JSON tags. A signal is empty only if every field is zero, so one with just options set fails validation. The request/response contracts expose every signal field, as an anonymous struct that tests repeat literally, tags included. Signals beyond the fifth in a request are silently dropped (intended).
 - **New channels:** the service assigns the ID (standard library `uuid`) and forces status `PAUSED`, ignoring what the client sent.
 
+`internal/channellist` is Core's module for the published list, with the same layers. It reads the channels from the API over HTTP (it does not import `tvchannels` or touch the database) once at startup; if that fails, `/channels.m3u` answers 404 until Core restarts.
+
 ## Generated code
 
 - `internal/sqlc/` comes from `scripts/db/queries/` and `scripts/db/migrations/` (config in `scripts/db/sqlc.yaml`). Edit the SQL, then run `make sql`.
-- `internal/tvchannels/*.gateways_test.go` are mockgen output despite the `_test.go` names. Change the interface, then run `make mocks`.
+- `internal/*/*.gateways_test.go` are mockgen output despite the `_test.go` names. Change the interface, then run `make mocks`.
 
 Hand-written tests are in package `tvchannels_test` and use testify suites with these gomock mocks.
