@@ -9,11 +9,17 @@ import (
 	"github.com/rodriez/RodriTV/internal/channellist"
 )
 
-// apiTimeout limits how long the startup waits for RodriTV API.
-const apiTimeout = 10 * time.Second
+const (
+	// apiTimeout limits each request to RodriTV API.
+	apiTimeout = 10 * time.Second
+	// loadAttempts and loadRetryDelay rule the initial load of the channel list.
+	loadAttempts   = 5
+	loadRetryDelay = 5 * time.Minute
+)
 
-// initChannelListHandler wires the channel list and loads it once. If the API
-// is not available Core starts anyway, without a list and without retrying.
+// initChannelListHandler wires the channel list and loads it in the background,
+// so Core starts at once. There is no list until an attempt succeeds, and none
+// until Core restarts if all of them fail.
 //
 // Parameters:
 //   - ctx: context of the initial load.
@@ -23,7 +29,9 @@ func initChannelListHandler(ctx context.Context, conf *Config) {
 	channelListService = channellist.NewService(&channelSource)
 	channelListHandler = channellist.NewHandler(&channelListService)
 
-	if err := channelListService.Load(ctx); err != nil {
-		slog.Warn("starting without a channel list", "error", err)
-	}
+	go func() {
+		if err := channelListService.LoadWithRetry(ctx, loadAttempts, loadRetryDelay); err != nil {
+			slog.Error("giving up loading the channel list, restart Core to try again", "error", err)
+		}
+	}()
 }

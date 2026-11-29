@@ -27,7 +27,7 @@ Reproducir cada canal desde Core (FEAT-0007, FEAT-0010, FEAT-0011), llevando la 
 - [x] Si la dirección autenticada falla antes, se vuelve a la URL original sin esperar.
 - [x] Sin `needRefresh`, la dirección obtenida se reutiliza mientras responda.
 - [x] Con `bufferEnabled`, se acumulan `bufferSize` segundos antes de entregar.
-- [ ] Una fuente real con refresco se ve en forma continua en el televisor durante al menos 5 minutos, sin repetir ni saltar segmentos. **Pendiente:** el colaborador la hará con Core en docker-compose (INI-0000-TASK-0003).
+- [x] Una fuente real con refresco se ve en forma continua en el televisor durante al menos 5 minutos, sin repetir ni saltar segmentos. Verificado por el colaborador.
 - [x] La entrega informa la memoria usada por canal encendido.
 
 ## Dependencias
