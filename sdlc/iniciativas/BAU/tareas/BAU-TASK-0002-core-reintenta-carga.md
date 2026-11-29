@@ -2,16 +2,16 @@
 
 - **Iniciativa:** BAU
 - **Tipo:** ajuste
-- **Estado:** pendiente
+- **Estado:** en curso
 - **Colaborador:** Rodrigo Frias
-- **Asignada a:** nadie
+- **Asignada a:** agente Claude Sonnet 5.5
 - **Rama:** BAU-TASK-0002
 - **Proyecto:** core
 - **Integrable sola:** sí
 - **Riesgo:** medio
 - **Tamaño:** S
 - **Presupuesto:** S 2 %
-- **Consumo real:**
+- **Consumo real:** 9 % semanal al empezar
 - **Iteraciones:** 0/3
 - **Forzada por el colaborador:** no
 
