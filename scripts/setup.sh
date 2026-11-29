@@ -57,6 +57,10 @@ RODRITV_HOME="$INSTALL_DIR"
 API_BIND=127.0.0.1
 API_PORT=9290
 
+# Address and port where Core is published. The TVs need to reach it
+CORE_BIND=0.0.0.0
+CORE_PORT=9291
+
 # PostgreSQL. These are applied only when the database is first created
 POSTGRES_USER=rodritv
 POSTGRES_PASSWORD=$password
@@ -76,3 +80,11 @@ RODRITV_HOME="$INSTALL_DIR" "${compose[@]}" up -d --build
 echo
 echo "RodriTV started. To manage it:"
 echo "  ${compose[*]} ps|logs|stop|up -d|down"
+
+# The port may have been changed in the .env file
+core_port="$(sed -n 's/^CORE_PORT=//p' "$ENV_FILE")"
+echo
+echo "Channel list for the TVs: http://<this-machine-ip>:${core_port:-9291}/channels.m3u"
+echo "Core reads the channels when it starts. After changing them, or if the list"
+echo "answers 404 (for instance after rebooting this machine), run:"
+echo "  ${compose[*]} restart core"

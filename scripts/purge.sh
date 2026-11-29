@@ -4,7 +4,7 @@ set -euo pipefail
 
 INSTALL_DIR="${RODRITV_HOME:-$HOME/rodritv}"
 PROJECT="${COMPOSE_PROJECT_NAME:-rodritv}"
-IMAGES=(rodritv-api postgres:18-alpine)
+IMAGES=(rodritv-api rodritv-core postgres:18-alpine)
 
 die() {
     echo "error: $*" >&2

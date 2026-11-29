@@ -39,7 +39,7 @@ go test ./internal/tvchannels -run TestHandler -testify.m TestAddChannelWithInva
 DATABASE_URL=postgres://... go run ./cmd/api   # listens on :9290
 API_URL=http://localhost:9290 go run ./cmd/core   # listens on :9291
 
-make install    # build and start the docker-compose stack (asks for a DB password)
+make install    # build and start the docker-compose stack: db, api, core (asks for a DB password)
 make uninstall  # remove the stack AND its data
 ```
 
