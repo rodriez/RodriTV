@@ -6,6 +6,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 RodriTV is a TV channel aggregator: it ingests feeds from various sources and is meant to broadcast them as a unified IPTV playlist. So far only the channel CRUD API exists (Go 1.27, PostgreSQL via pgx, standard library `net/http` routing).
 
+Product documentation is in Spanish: `docs/main.md` (overview, components, glossary) and `docs/manual.md` (expected behavior, with stable `FEAT-XXXX` identifiers). It describes the target product, so parts of it are not implemented yet: RodriTV Web and RodriTV Core do not exist, and the API does not yet purge `DELETED` channels on startup (FEAT-0004).
+
+## Repository structure and design principles
+
+This is a monorepo that follows [golang-standards/project-layout](https://github.com/golang-standards/project-layout).
+
+- `cmd/<executable>/`: one folder per executable. All its initialization happens there: objects, external connections, servers, etc.
+- `build/<executable>/Dockerfile`: one Dockerfile per executable. The build context is the repository root.
+- `internal/<module>/`: one folder per module, and each module corresponds to a concept of the product domain. Modules apply clean architecture and hexagonal (ports and adapters) patterns.
+- `scripts/`: database definitions (`scripts/db/`) and install/uninstall scripts.
+
+Code follows the SOLID principles.
+
+`internal/health` (health check handler) and `internal/sqlc` (generated code) are technical packages, not domain modules.
+
 ## Commands
 
 ```sh
@@ -22,13 +37,16 @@ go test ./internal/tvchannels -run TestService
 go test ./internal/tvchannels -run TestHandler -testify.m TestAddChannelWithInvalidJson
 
 DATABASE_URL=postgres://... go run ./cmd/api   # listens on :9290
+
+make install    # build and start the docker-compose stack (asks for a DB password)
+make uninstall  # remove the stack AND its data
 ```
 
-The server pings PostgreSQL at startup and exits if it cannot connect. There is no migration runner: apply `scripts/db/migrations/` by hand. `SERVER_PORT` is read into the config, but the port is hardcoded to 9290.
+The server pings PostgreSQL at startup and exits if it cannot connect. There is no migration runner: apply `scripts/db/migrations/` by hand (under docker-compose, PostgreSQL runs them only when its data folder is empty). `SERVER_PORT` is read into the config, but the port is hardcoded to 9290.
 
 ## Architecture
 
-`cmd/api` is the composition root. It keeps dependencies in package-level vars (`main.go`) and wires them with `init*` functions: pgx pool → `sqlc.Queries` → repository → service → handler. Routes are registered on the default mux in `routes.go`.
+`cmd/api` is the composition root of the API. It keeps dependencies in package-level vars (`main.go`) and wires them with `init*` functions: pgx pool → `sqlc.Queries` → repository → service → handler. Routes are registered on the default mux in `routes.go`.
 
 `internal/tvchannels` is a single package split into layers by filename prefix:
 
@@ -36,12 +54,22 @@ The server pings PostgreSQL at startup and exits if it cannot connect. There is 
 - `domain.*`: `TvChannel` and `TvSignal` entities, validation, `Service`, and the typed errors.
 - `infrastructure.*`: repository over the sqlc queries, plus conversion from DB `Record` to domain type.
 
-Layers are connected by interfaces declared in `*.gateways.go`: the handler depends on `TvChannelServiceGateway` (`api.gateways.go`) and the service on `TvChannelStoreGateway` (`domain.gateways.go`).
+Layers are connected by interfaces (ports) declared in `*.gateways.go` by the side that consumes them: the handler depends on `TvChannelServiceGateway` (`api.gateways.go`) and the service on `TvChannelStoreGateway` (`domain.gateways.go`). The domain does not depend on the API or infrastructure layers.
+
+### Domain definitions
+
+- **Channel** (`TvChannel`): an entry in the list the viewer sees. It has an ID, name, list position, status and signals.
+- **Signal** (`TvSignal`): a streaming source of a channel, up to 5 per channel. Lower `Priority` values go first.
+- **Status** (`TVChannelStatus`): `ACTIVE`, `PAUSED` or `DELETED`.
+- **Deletion (FEAT-0004):** there are two kinds. Logical delete is a Replace (`PUT`) that sets the status to `DELETED`; this is what deleting from the Web means. Physical delete is `DELETE`, which removes the row.
+- **Signal options:** `NeedBrowser` (the URL is a web page that contains the video), `NeedRefresh` with `RefreshRateSeconds` (authentication expires), `BufferEnabled` with `BufferSize` in seconds (unstable source).
+
+Validation rules: name required; list position 0 or greater; valid status; at least one signal; each signal needs a URL and a priority of 1 or greater; refresh rate at least 5 when refresh is on; buffer size above 0 when buffering is on. The API does not reject repeated list positions or priorities (by design, the Web will control that).
 
 Things that span several files:
 
 - **Errors:** the type of an error decides the HTTP status. `FromError` maps `ValidationError` to 400, `MissingResourceError` to 404 and anything else to 500. Add new errors as typed constants in `domain.errors.go`. The service logs store errors and returns `ErrInternal`.
-- **Signals:** `TvSignalSet` is a fixed `[5]TvSignal` array, and zero-valued slots mean "unused" (skipped by validation and responses). It is stored as one JSON column on `channels`, using the Go field names because `TvSignal` has no JSON tags. The request/response contracts expose only `url`, `priority` and `needBrowser`, as an anonymous struct that tests repeat literally, tags included.
+- **Signals:** `TvSignalSet` is a fixed `[5]TvSignal` array, and zero-valued slots mean "unused" (skipped by validation and responses). It is stored as one JSON column on `channels`, using the Go field names because `TvSignal` has no JSON tags. A signal is empty only if every field is zero, so one with just options set fails validation. The request/response contracts expose every signal field, as an anonymous struct that tests repeat literally, tags included. Signals beyond the fifth in a request are silently dropped (intended).
 - **New channels:** the service assigns the ID (standard library `uuid`) and forces status `PAUSED`, ignoring what the client sent.
 
 ## Generated code

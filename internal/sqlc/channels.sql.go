@@ -12,12 +12,23 @@ import (
 )
 
 const createChannel = `-- name: CreateChannel :one
-INSERT INTO channels (id, name, list_position, status, signals, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO channels (id, name, logo, list_position, status, signals, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING id, name, list_position, status, signals, created_at, updated_at
 `
 
 type CreateChannelParams struct {
+	ID           string
+	Name         string
+	Logo         string
+	ListPosition int32
+	Status       string
+	Signals      []byte
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type CreateChannelRow struct {
 	ID           string
 	Name         string
 	ListPosition int32
@@ -27,17 +38,18 @@ type CreateChannelParams struct {
 	UpdatedAt    pgtype.Timestamptz
 }
 
-func (q *Queries) CreateChannel(ctx context.Context, arg CreateChannelParams) (Channel, error) {
+func (q *Queries) CreateChannel(ctx context.Context, arg CreateChannelParams) (CreateChannelRow, error) {
 	row := q.db.QueryRow(ctx, createChannel,
 		arg.ID,
 		arg.Name,
+		arg.Logo,
 		arg.ListPosition,
 		arg.Status,
 		arg.Signals,
 		arg.CreatedAt,
 		arg.UpdatedAt,
 	)
-	var i Channel
+	var i CreateChannelRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -61,7 +73,7 @@ func (q *Queries) DeleteChannel(ctx context.Context, id string) error {
 }
 
 const getChannelByID = `-- name: GetChannelByID :one
-SELECT  id, name, list_position, status, signals, created_at, updated_at
+SELECT  id, name, logo, list_position, status, signals, created_at, updated_at
 FROM channels
 WHERE id = $1
 `
@@ -72,6 +84,7 @@ func (q *Queries) GetChannelByID(ctx context.Context, id string) (Channel, error
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.Logo,
 		&i.ListPosition,
 		&i.Status,
 		&i.Signals,
@@ -82,7 +95,7 @@ func (q *Queries) GetChannelByID(ctx context.Context, id string) (Channel, error
 }
 
 const listChannels = `-- name: ListChannels :many
-SELECT id, name, list_position, status, signals, created_at, updated_at
+SELECT id, name, logo, list_position, status, signals, created_at, updated_at
 FROM channels
 ORDER BY list_position
 `
@@ -99,6 +112,7 @@ func (q *Queries) ListChannels(ctx context.Context) ([]Channel, error) {
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
+			&i.Logo,
 			&i.ListPosition,
 			&i.Status,
 			&i.Signals,
@@ -117,13 +131,14 @@ func (q *Queries) ListChannels(ctx context.Context) ([]Channel, error) {
 
 const replaceChannel = `-- name: ReplaceChannel :execrows
 UPDATE channels
-SET name = $2, list_position = $3, status = $4, signals = $5, updated_at = $6
+SET name = $2, logo = $3, list_position = $4, status = $5, signals = $6, updated_at = $7
 WHERE id = $1
 `
 
 type ReplaceChannelParams struct {
 	ID           string
 	Name         string
+	Logo         string
 	ListPosition int32
 	Status       string
 	Signals      []byte
@@ -134,6 +149,7 @@ func (q *Queries) ReplaceChannel(ctx context.Context, arg ReplaceChannelParams) 
 	result, err := q.db.Exec(ctx, replaceChannel,
 		arg.ID,
 		arg.Name,
+		arg.Logo,
 		arg.ListPosition,
 		arg.Status,
 		arg.Signals,

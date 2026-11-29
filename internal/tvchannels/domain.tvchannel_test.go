@@ -69,6 +69,15 @@ func (s *TvChannelTestSuite) TestInvalidStatus() {
 	s.EqualError(err, tvchannels.ErrInvalidStatus.Error())
 }
 
+func (s *TvChannelTestSuite) TestSignalWithOnlyOptions() {
+	tvchannel := s.completeTvChannel()
+	tvchannel.Signals[2] = tvchannels.TvSignal{BufferEnabled: true, BufferSize: 30}
+
+	err := tvchannel.Validate()
+
+	s.EqualError(err, tvchannels.ErrInvalidSignalURL.Error())
+}
+
 func (s *TvChannelTestSuite) TestEmptySignals() {
 	tvchannel := s.completeTvChannel()
 	tvchannel.Signals = tvchannels.TvSignalSet{}

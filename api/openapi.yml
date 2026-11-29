@@ -1,0 +1,523 @@
+openapi: 3.0.3
+
+info:
+  title: RodriTV API
+  version: "1.0.0"
+  license:
+    name: Ver archivo LICENSE
+    url: https://github.com/rodriez/RodriTV/blob/main/LICENSE
+  description: |
+    API para administrar los canales de TV de RodriTV y sus señales de transmisión.
+
+    ## Autenticación
+    La API no requiere autenticación. Está pensada para una intranet privada y no debe exponerse a internet.
+
+    ## Conceptos
+    - **Canal:** entrada de la lista que ve el televidente. Tiene nombre, logo, posición, estado y señales.
+    - **Señal:** fuente de transmisión de un canal. Un canal tiene entre 1 y 5.
+    - **Prioridad:** ordena las señales de un canal. La de valor más bajo es la primera.
+
+    ## Formato de los datos
+    - Los cuerpos se envían y se reciben en JSON.
+    - Las fechas usan el formato RFC 3339.
+    - Las respuestas omiten los campos con valor `0` o `false`. Un campo ausente equivale a ese valor;
+      por ejemplo, un canal sin `listPosition` está en la posición 0.
+
+    ## Errores
+    Los errores de las operaciones de canales devuelven un objeto `Error`.
+    Ante varios datos inválidos, solo se informa el primero.
+
+    Una ruta inexistente (404) o un método no admitido (405) devuelven texto plano en lugar de un objeto `Error`.
+
+servers:
+  - url: http://localhost:9290
+    description: Instalación local
+
+security: []
+
+tags:
+  - name: Canales
+    description: Administración de canales y señales.
+  - name: Estado del servicio
+    description: Comprobación de disponibilidad.
+
+paths:
+  /healthz:
+    get:
+      tags: [Estado del servicio]
+      operationId: getHealth
+      summary: Comprobar que el servicio responde
+      responses:
+        "200":
+          description: El servicio está disponible.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: OK
+                timestamp: "2026-11-27T10:15:00-03:00"
+
+  /api/v1/channels:
+    get:
+      tags: [Canales]
+      operationId: listChannels
+      summary: Listar los canales
+      description: |
+        Devuelve todos los canales ordenados por `listPosition`, incluidos los de estado `PAUSED` y `DELETED`.
+        No tiene paginación ni filtros.
+      responses:
+        "200":
+          description: Lista de canales. Está vacía si no hay ninguno.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Channel"
+              examples:
+                conCanales:
+                  summary: Con canales
+                  value:
+                    - id: 3f2b8c1e-9a4d-4e7b-8c2a-5d6f1a9b0c34
+                      name: Canal Noticias
+                      logo: https://example.com/noticias/logo.png
+                      listPosition: 1
+                      status: ACTIVE
+                      signals:
+                        - url: https://example.com/noticias/index.m3u8
+                          priority: 1
+                      createdAt: "2026-11-27T10:15:00-03:00"
+                      updatedAt: "2026-11-27T10:15:00-03:00"
+                sinCanales:
+                  summary: Sin canales
+                  value: []
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      tags: [Canales]
+      operationId: createChannel
+      summary: Crear un canal
+      description: |
+        El sistema asigna el `id` y las fechas. Todo canal nace en estado `PAUSED`.
+        Los valores enviados en `id`, `status`, `createdAt` y `updatedAt` se ignoran.
+
+        La API no rechaza posiciones ni prioridades repetidas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Channel"
+            example:
+              name: Canal Noticias
+              logo: https://example.com/noticias/logo.png
+              listPosition: 1
+              signals:
+                - url: https://example.com/noticias/index.m3u8
+                  priority: 1
+                - url: https://example.com/noticias/vivo
+                  priority: 2
+                  needBrowser: true
+                  needRefresh: true
+                  refreshRateSeconds: 60
+                  bufferEnabled: true
+                  bufferSize: 10
+      responses:
+        "201":
+          description: Canal creado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Channel"
+              example:
+                id: 3f2b8c1e-9a4d-4e7b-8c2a-5d6f1a9b0c34
+                name: Canal Noticias
+                logo: https://example.com/noticias/logo.png
+                listPosition: 1
+                status: PAUSED
+                signals:
+                  - url: https://example.com/noticias/index.m3u8
+                    priority: 1
+                  - url: https://example.com/noticias/vivo
+                    priority: 2
+                    needBrowser: true
+                    needRefresh: true
+                    refreshRateSeconds: 60
+                    bufferEnabled: true
+                    bufferSize: 10
+                createdAt: "2026-11-27T10:15:00-03:00"
+                updatedAt: "2026-11-27T10:15:00-03:00"
+        "400":
+          description: El cuerpo no es un JSON válido o algún dato no cumple las reglas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                cuerpoVacio:
+                  $ref: "#/components/examples/EmptyBody"
+                jsonIncompleto:
+                  $ref: "#/components/examples/TruncatedJson"
+                sintaxisInvalida:
+                  $ref: "#/components/examples/InvalidSyntax"
+                tipoIncorrecto:
+                  $ref: "#/components/examples/WrongFieldType"
+                cuerpoNoEsObjeto:
+                  $ref: "#/components/examples/NotAnObject"
+                nombreInvalido:
+                  $ref: "#/components/examples/InvalidName"
+                posicionInvalida:
+                  $ref: "#/components/examples/InvalidListPosition"
+                sinSenales:
+                  $ref: "#/components/examples/EmptySignals"
+                urlInvalida:
+                  $ref: "#/components/examples/InvalidSignalUrl"
+                prioridadInvalida:
+                  $ref: "#/components/examples/InvalidSignalPriority"
+                refrescoInvalido:
+                  $ref: "#/components/examples/InvalidRefreshRate"
+                bufferInvalido:
+                  $ref: "#/components/examples/InvalidBufferSize"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/channels/{channel_id}:
+    parameters:
+      - name: channel_id
+        in: path
+        required: true
+        description: Identificador del canal.
+        schema:
+          type: string
+        example: 3f2b8c1e-9a4d-4e7b-8c2a-5d6f1a9b0c34
+
+    get:
+      tags: [Canales]
+      operationId: getChannel
+      summary: Consultar un canal
+      responses:
+        "200":
+          description: Canal encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Channel"
+        "404":
+          $ref: "#/components/responses/ChannelNotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    put:
+      tags: [Canales]
+      operationId: replaceChannel
+      summary: Reemplazar un canal
+      description: |
+        Reemplaza todos los datos del canal. Hay que enviar el canal completo: los campos omitidos
+        no conservan su valor anterior. Aquí `status` es obligatorio.
+        El `id` se toma de la ruta y la fecha de creación se conserva.
+
+        Para hacer un **borrado lógico**, envíe el canal con estado `DELETED`.
+
+        Las validaciones se aplican en este orden: formato del JSON, existencia del canal y datos del canal.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Channel"
+            examples:
+              activar:
+                summary: Activar un canal
+                value:
+                  name: Canal Noticias
+                  logo: https://example.com/noticias/logo.png
+                  listPosition: 1
+                  status: ACTIVE
+                  signals:
+                    - url: https://example.com/noticias/index.m3u8
+                      priority: 1
+              borradoLogico:
+                summary: Borrado lógico
+                value:
+                  name: Canal Noticias
+                  logo: https://example.com/noticias/logo.png
+                  listPosition: 1
+                  status: DELETED
+                  signals:
+                    - url: https://example.com/noticias/index.m3u8
+                      priority: 1
+      responses:
+        "200":
+          description: Canal actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Channel"
+        "400":
+          description: El cuerpo no es un JSON válido o algún dato no cumple las reglas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                cuerpoVacio:
+                  $ref: "#/components/examples/EmptyBody"
+                jsonIncompleto:
+                  $ref: "#/components/examples/TruncatedJson"
+                sintaxisInvalida:
+                  $ref: "#/components/examples/InvalidSyntax"
+                tipoIncorrecto:
+                  $ref: "#/components/examples/WrongFieldType"
+                cuerpoNoEsObjeto:
+                  $ref: "#/components/examples/NotAnObject"
+                nombreInvalido:
+                  $ref: "#/components/examples/InvalidName"
+                posicionInvalida:
+                  $ref: "#/components/examples/InvalidListPosition"
+                estadoInvalido:
+                  $ref: "#/components/examples/InvalidStatus"
+                sinSenales:
+                  $ref: "#/components/examples/EmptySignals"
+                urlInvalida:
+                  $ref: "#/components/examples/InvalidSignalUrl"
+                prioridadInvalida:
+                  $ref: "#/components/examples/InvalidSignalPriority"
+                refrescoInvalido:
+                  $ref: "#/components/examples/InvalidRefreshRate"
+                bufferInvalido:
+                  $ref: "#/components/examples/InvalidBufferSize"
+        "404":
+          $ref: "#/components/responses/ChannelNotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    delete:
+      tags: [Canales]
+      operationId: deleteChannel
+      summary: Borrar un canal definitivamente
+      description: |
+        **Borrado físico:** elimina el canal y no se puede deshacer.
+        Para un borrado lógico, reemplace el canal con estado `DELETED`.
+      responses:
+        "200":
+          description: Canal borrado. Devuelve los datos que tenía.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Channel"
+        "404":
+          $ref: "#/components/responses/ChannelNotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  schemas:
+    Channel:
+      type: object
+      required: [name, signals]
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          minLength: 1
+        logo:
+          type: string
+          description: |
+            URL del logo del canal. Es opcional y la API no valida su contenido.
+            Si se omite al reemplazar un canal, el logo se borra.
+        listPosition:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 0
+          description: Posición del canal en la lista.
+        status:
+          $ref: "#/components/schemas/ChannelStatus"
+        signals:
+          type: array
+          minItems: 1
+          description: |
+            Señales del canal. Se guardan hasta 5: las que siguen a la quinta se descartan sin error.
+            Los elementos sin ningún dato también se descartan.
+          items:
+            $ref: "#/components/schemas/Signal"
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    ChannelStatus:
+      type: string
+      enum: [ACTIVE, PAUSED, DELETED]
+      description: |
+        Estado del canal. Es obligatorio al reemplazar un canal y se ignora al crearlo.
+        - `ACTIVE`: activo.
+        - `PAUSED`: en pausa.
+        - `DELETED`: borrado de forma lógica.
+
+    Signal:
+      type: object
+      required: [url, priority]
+      properties:
+        url:
+          type: string
+          minLength: 1
+          description: Dirección de la fuente.
+        priority:
+          type: integer
+          minimum: 1
+          description: La señal con el valor más bajo es la primera.
+        needBrowser:
+          type: boolean
+          default: false
+          description: La URL es una página web que contiene el video.
+        needRefresh:
+          type: boolean
+          default: false
+          description: La autenticación de la señal vence y hay que renovarla.
+        refreshRateSeconds:
+          type: integer
+          description: Cada cuántos segundos se renueva. Mínimo 5 si `needRefresh` es `true`.
+        bufferEnabled:
+          type: boolean
+          default: false
+          description: Acumular video antes de entregarlo, para señales inestables.
+        bufferSize:
+          type: integer
+          description: Tamaño del buffer en segundos. Mayor que 0 si `bufferEnabled` es `true`.
+
+    Error:
+      type: object
+      required: [title, detail]
+      properties:
+        title:
+          type: string
+          description: Nombre del código HTTP.
+        detail:
+          type: string
+          description: Descripción general del error.
+        errors:
+          type: array
+          description: Causa concreta. No está presente en los errores internos.
+          items:
+            type: string
+
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+  responses:
+    ChannelNotFound:
+      description: No existe un canal con ese identificador.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            title: Not Found
+            detail: Resource not exist
+            errors: [invalid id]
+
+    InternalError:
+      description: Error inesperado del servidor, por ejemplo una falla de la base de datos.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            title: Internal Server Error
+            detail: Internal error
+
+  examples:
+    EmptyBody:
+      summary: Cuerpo vacío
+      value:
+        title: Bad Request
+        detail: invalid or malformed json
+        errors: [EOF]
+    TruncatedJson:
+      summary: JSON incompleto
+      value:
+        title: Bad Request
+        detail: invalid or malformed json
+        errors: [unexpected EOF]
+    InvalidSyntax:
+      summary: Sintaxis inválida (el mensaje varía según el error)
+      value:
+        title: Bad Request
+        detail: invalid or malformed json
+        errors: ["invalid character '}' looking for beginning of object key string"]
+    WrongFieldType:
+      summary: Tipo de dato incorrecto (el mensaje varía según el campo)
+      value:
+        title: Bad Request
+        detail: invalid or malformed json
+        errors: ["json: cannot unmarshal string into Go struct field TvChannelRequest.listPosition of type int"]
+    NotAnObject:
+      summary: El cuerpo no es un objeto
+      value:
+        title: Bad Request
+        detail: invalid or malformed json
+        errors: ["json: cannot unmarshal array into Go value of type tvchannels.TvChannelRequest"]
+    InvalidName:
+      summary: Falta el nombre
+      value:
+        title: Bad Request
+        detail: One or more field are invalid
+        errors: [invalid name]
+    InvalidListPosition:
+      summary: Posición negativa
+      value:
+        title: Bad Request
+        detail: One or more field are invalid
+        errors: [invalid listPosition]
+    InvalidStatus:
+      summary: Estado ausente o desconocido
+      value:
+        title: Bad Request
+        detail: One or more field are invalid
+        errors: [invalid status]
+    EmptySignals:
+      summary: Sin señales
+      value:
+        title: Bad Request
+        detail: One or more field are invalid
+        errors: [empty signals]
+    InvalidSignalUrl:
+      summary: Señal sin URL
+      value:
+        title: Bad Request
+        detail: One or more field are invalid
+        errors: ["invalid signals[].url"]
+    InvalidSignalPriority:
+      summary: Prioridad menor que 1
+      value:
+        title: Bad Request
+        detail: One or more field are invalid
+        errors: ["invalid signals[].priority"]
+    InvalidRefreshRate:
+      summary: Refresco menor que 5 segundos
+      value:
+        title: Bad Request
+        detail: One or more field are invalid
+        errors: ["invalid signals[].refreshRateSeconds"]
+    InvalidBufferSize:
+      summary: Buffer sin un tamaño mayor que 0
+      value:
+        title: Bad Request
+        detail: One or more field are invalid
+        errors: ["invalid signals[].bufferSize"]

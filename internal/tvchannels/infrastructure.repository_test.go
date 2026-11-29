@@ -60,6 +60,7 @@ func (s *RepositoryTestSuite) newTvChannel() tvchannels.TvChannel {
 	return tvchannels.TvChannel{
 		ID:           "3b871028-be80-4257-8759-53d19f7fbd92",
 		Name:         "Telefe",
+		Logo:         "https://upload.wikimedia.org/wikipedia/commons/a/a7/Telefe_Logo.svg",
 		ListPosition: 1,
 		Status:       tvchannels.TVChannelStatusPaused,
 		Signals: tvchannels.TvSignalSet{

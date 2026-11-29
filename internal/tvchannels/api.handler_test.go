@@ -27,6 +27,7 @@ func (s *HandlerTestSuite) SetupTest() {
 func (s *HandlerTestSuite) validAddChannelRequest() tvchannels.TvChannelRequest {
 	return tvchannels.TvChannelRequest{
 		Name:         "Telefe",
+		Logo:         "https://upload.wikimedia.org/wikipedia/commons/a/a7/Telefe_Logo.svg",
 		ListPosition: 1,
 		Signals: []struct {
 			URL                string `json:"url,omitempty"`
@@ -59,6 +60,7 @@ func (s *HandlerTestSuite) existingTvChannel() tvchannels.TvChannel {
 	return tvchannels.TvChannel{
 		ID:           "3b871028-be80-4257-8759-53d19f7fbd92",
 		Name:         "Telefe",
+		Logo:         "https://upload.wikimedia.org/wikipedia/commons/a/a7/Telefe_Logo.svg",
 		ListPosition: 1,
 		Status:       tvchannels.TVChannelStatusActive,
 		Signals: tvchannels.TvSignalSet{

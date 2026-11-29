@@ -11,6 +11,7 @@ import (
 type Channel struct {
 	ID           string
 	Name         string
+	Logo         string
 	ListPosition int32
 	Status       string
 	Signals      []byte

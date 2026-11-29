@@ -11,8 +11,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		"status":    http.StatusText(http.StatusOK),
 		"timestamp": time.Now().Format(time.RFC3339),
 	}
-	w.WriteHeader(http.StatusOK)
 	w.Header().Add("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
 
 	_ = json.NewEncoder(w).Encode(payload)
 }

@@ -1,6 +1,7 @@
 CREATE TABLE channels (
     id VARCHAR PRIMARY KEY,
     name VARCHAR NOT NULL,
+    logo VARCHAR NOT NULL,
     list_position INT NOT NULL,
     status VARCHAR NOT NULL,
     signals JSON NOT NULL,

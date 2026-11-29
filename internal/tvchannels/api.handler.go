@@ -5,16 +5,25 @@ import (
 	"net/http"
 )
 
+// Handler exposes the TV channel HTTP endpoints,
+// delegating the business logic to a TvChannelServiceGateway.
 type Handler struct {
 	service TvChannelServiceGateway
 }
 
+// NewHandler creates a new Handler instance.
+// It receives the service, the TvChannelServiceGateway implementation to use.
+// It returns the initialized Handler.
 func NewHandler(service TvChannelServiceGateway) Handler {
 	return Handler{
 		service: service,
 	}
 }
 
+// AddChannel handles the HTTP request to create a channel.
+// It receives w, the http.ResponseWriter to write the response to, and r,
+// the HTTP request with the channel as JSON in the body.
+// It responds 201 with the created channel or a JSON error if the request is invalid.
 func (h *Handler) AddChannel(w http.ResponseWriter, r *http.Request) {
 	var req TvChannelRequest
 
@@ -31,11 +40,13 @@ func (h *Handler) AddChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Add("Content-Type", "applicaiton/json")
-	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(toResponse(&createdChannel))
+	TvChannelResponseBuilder(createdChannel).build().send(w, http.StatusCreated)
 }
 
+// GetChannelByID handles the HTTP request to fetch a channel by ID.
+// It receives w, the http.ResponseWriter to write the response to, and r,
+// the HTTP request which must include the "channel_id" path value.
+// It responds 200 with the channel or a JSON error if it does not exist.
 func (h *Handler) GetChannelByID(w http.ResponseWriter, r *http.Request) {
 	channelID := r.PathValue("channel_id")
 
@@ -46,11 +57,13 @@ func (h *Handler) GetChannelByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Add("Content-Type", "applicaiton/json")
-	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(toResponse(&existingChannel))
+	TvChannelResponseBuilder(existingChannel).build().send(w, http.StatusOK)
 }
 
+// ReplaceChannel handles the HTTP request to replace a channel.
+// It receives w, the http.ResponseWriter to write the response to, and r,
+// the HTTP request with the new data in the body and the "channel_id" path value.
+// It responds 200 with the updated channel or a JSON error.
 func (h *Handler) ReplaceChannel(w http.ResponseWriter, r *http.Request) {
 	var req TvChannelRequest
 
@@ -69,11 +82,13 @@ func (h *Handler) ReplaceChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Add("Content-Type", "applicaiton/json")
-	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(toResponse(&replacedChannel))
+	TvChannelResponseBuilder(replacedChannel).build().send(w, http.StatusOK)
 }
 
+// DeleteChannel handles the HTTP request to delete a channel.
+// It receives w, the http.ResponseWriter to write the response to, and r,
+// the HTTP request which must include the "channel_id" path value.
+// It responds 200 with the deleted channel or a JSON error if it does not exist.
 func (h *Handler) DeleteChannel(w http.ResponseWriter, r *http.Request) {
 	channelID := r.PathValue("channel_id")
 
@@ -84,11 +99,12 @@ func (h *Handler) DeleteChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Add("Content-Type", "applicaiton/json")
-	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(toResponse(&deletedChannel))
+	TvChannelResponseBuilder(deletedChannel).build().send(w, http.StatusOK)
 }
 
+// ListChannels handles the HTTP request to list all channels.
+// It receives w, the http.ResponseWriter to write the response to, and r, the HTTP request.
+// It responds 200 with the list of channels or a JSON error.
 func (h *Handler) ListChannels(w http.ResponseWriter, r *http.Request) {
 	list, err := h.service.ListChannels(r.Context())
 	if err != nil {
@@ -97,7 +113,5 @@ func (h *Handler) ListChannels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Add("Content-Type", "applicaiton/json")
-	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(toListResponse(list))
+	TvChannelListResponseBuilder(list).build().send(w, http.StatusOK)
 }
