@@ -116,7 +116,7 @@ Core publica una única lista que SSIPTV carga para mostrar los canales.
 - Core conserva la última versión generada de la lista, también entre reinicios.
 - Si la API no está lista cuando Core inicia, Core usa esa última versión.
 - Si la API no está lista y no existe una versión anterior, el endpoint de la lista general `.m3u` responde 404.
-- Core no reintenta por su cuenta: sigue así hasta que se reinicie o se regenere la lista.
+- Al iniciar, Core intenta leer los canales hasta 5 veces, con 5 minutos entre intentos. Si todos fallan, no vuelve a intentar: sigue así hasta que se reinicie o se regenere la lista.
 - Incluye solo los canales `ACTIVE`.
 - Los canales se ordenan por posición.
 - Cada entrada apunta al endpoint `.m3u8` del canal.
