@@ -33,3 +33,18 @@ services:
       - ${RODRITV_HOME:-${HOME}/rodritv}/api/.env
     ports:
       - "${API_BIND:-127.0.0.1}:${API_PORT:-9290}:9290"
+
+  core:
+    build:
+      context: .
+      dockerfile: build/core/Dockerfile
+    image: rodritv-core
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_URL: http://api:9290
+    ports:
+      # Open to the intranet so the TVs can reach it
+      - "${CORE_BIND:-0.0.0.0}:${CORE_PORT:-9291}:9291"
