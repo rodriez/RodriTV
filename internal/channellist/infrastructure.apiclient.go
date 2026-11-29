@@ -15,12 +15,33 @@ type ChannelRecord struct {
 	Logo         string        `json:"logo"`
 	ListPosition int           `json:"listPosition"`
 	Status       ChannelStatus `json:"status"`
+	Signals      []struct {
+		URL                string `json:"url"`
+		Priority           int    `json:"priority"`
+		NeedBrowser        bool   `json:"needBrowser"`
+		NeedRefresh        bool   `json:"needRefresh"`
+		RefreshRateSeconds int    `json:"refreshRateSeconds"`
+		BufferEnabled      bool   `json:"bufferEnabled"`
+		BufferSize         int    `json:"bufferSize"`
+	} `json:"signals"`
 }
 
 // ToChannel converts the record into a domain Channel.
 // It returns the resulting Channel.
 func (rec ChannelRecord) ToChannel() Channel {
-	return Channel(rec)
+	signals := make([]Signal, len(rec.Signals))
+	for i, sig := range rec.Signals {
+		signals[i] = Signal(sig)
+	}
+
+	return Channel{
+		ID:           rec.ID,
+		Name:         rec.Name,
+		Logo:         rec.Logo,
+		ListPosition: rec.ListPosition,
+		Status:       rec.Status,
+		Signals:      signals,
+	}
 }
 
 // APIChannelSource reads the channels from RodriTV API.

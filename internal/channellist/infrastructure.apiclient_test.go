@@ -37,7 +37,8 @@ func (s *APIChannelSourceTestSuite) TestListChannelsSuccessfully() {
 
 	s.Require().NoError(err)
 	s.Equal([]channellist.Channel{
-		{ID: "a", Name: "Noticias", Logo: "l.png", ListPosition: 2, Status: channellist.ChannelStatusActive},
+		{ID: "a", Name: "Noticias", Logo: "l.png", ListPosition: 2, Status: channellist.ChannelStatusActive,
+			Signals: []channellist.Signal{{URL: "u", Priority: 1}}},
 	}, channels)
 }
 

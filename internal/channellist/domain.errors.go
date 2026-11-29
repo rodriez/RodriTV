@@ -17,6 +17,8 @@ func (e InfrastructureError) Error() string {
 }
 
 const (
+	// ErrChannelNotFound indicates the channel is not in the published list.
+	ErrChannelNotFound MissingResourceError = "channel not found"
 	// ErrListNotAvailable indicates the channel list was never loaded.
 	ErrListNotAvailable MissingResourceError = "channel list not available"
 	// ErrSourceUnavailable indicates the channels could not be read from their source.
