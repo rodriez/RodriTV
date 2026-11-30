@@ -169,6 +169,122 @@ func (srv *Service) UpdateChannel(ctx context.Context, candidate Channel) error 
 	return srv.api.Replace(ctx, &candidate)
 }
 
+// DeleteChannel marks a channel as deleted and closes the gap in the list
+// positions.
+//
+// Parameters:
+//   - ctx: request context.
+//   - id: channel identifier.
+//
+// Returns nil, ErrChannelNotFound, ErrRejectedByAPI or ErrAPIUnavailable. If it
+// fails renumbering, the channel stays deleted.
+func (srv *Service) DeleteChannel(ctx context.Context, id string) error {
+	list, index, err := srv.locate(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	deleted := list[index]
+	deleted.Status = ChannelStatusDeleted
+
+	if err := srv.api.Replace(ctx, &deleted); err != nil {
+		return err
+	}
+
+	return srv.renumber(ctx, slices.Delete(list, index, index+1))
+}
+
+// MoveChannelUp swaps a channel with the previous one in the list.
+//
+// Parameters:
+//   - ctx: request context.
+//   - id: channel identifier.
+//
+// Returns nil, ErrChannelNotFound, ErrRejectedByAPI or ErrAPIUnavailable.
+func (srv *Service) MoveChannelUp(ctx context.Context, id string) error {
+	return srv.move(ctx, id, -1)
+}
+
+// MoveChannelDown swaps a channel with the next one in the list.
+//
+// Parameters:
+//   - ctx: request context.
+//   - id: channel identifier.
+//
+// Returns nil, ErrChannelNotFound, ErrRejectedByAPI or ErrAPIUnavailable.
+func (srv *Service) MoveChannelDown(ctx context.Context, id string) error {
+	return srv.move(ctx, id, 1)
+}
+
+// move swaps a channel with a neighbor and renumbers the list. At the end of the
+// list there is no neighbor, so it only renumbers.
+//
+// Parameters:
+//   - ctx: request context.
+//   - id: channel identifier.
+//   - offset: distance to the neighbor.
+//
+// Returns the errors of locate and renumber.
+func (srv *Service) move(ctx context.Context, id string, offset int) error {
+	list, index, err := srv.locate(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if neighbor := index + offset; neighbor >= 0 && neighbor < len(list) {
+		list[index], list[neighbor] = list[neighbor], list[index]
+	}
+
+	return srv.renumber(ctx, list)
+}
+
+// locate finds a channel in the list.
+//
+// Parameters:
+//   - ctx: request context.
+//   - id: channel identifier.
+//
+// Returns the list, the index of the channel in it, and ErrChannelNotFound or
+// ErrAPIUnavailable.
+func (srv *Service) locate(ctx context.Context, id string) ([]Channel, int, error) {
+	list, err := srv.ListChannels(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	index := slices.IndexFunc(list, func(c Channel) bool { return c.ID == id })
+	if index < 0 {
+		return nil, 0, ErrChannelNotFound
+	}
+
+	return list, index, nil
+}
+
+// renumber gives the channels consecutive positions starting at 1, replacing in
+// ascending order only the ones that change. It stops at the first failure;
+// running it again completes the work.
+//
+// Parameters:
+//   - ctx: request context.
+//   - list: channels in the order to keep.
+//
+// Returns nil or the error of the failed replacement.
+func (srv *Service) renumber(ctx context.Context, list []Channel) error {
+	for i, channel := range list {
+		if channel.ListPosition == i+1 {
+			continue
+		}
+
+		channel.ListPosition = i + 1
+
+		if err := srv.api.Replace(ctx, &channel); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // validate checks a channel against the registered ones.
 //
 // Parameters:

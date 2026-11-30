@@ -20,7 +20,7 @@
   <main>
     <div id="alerts" role="alert"></div>
     <p class="notice">Los cambios llegan al televisor al reiniciar Core.</p>
-    <div id="channels" hx-get="/channels" hx-trigger="load" hx-indicator="#loading"></div>
+    <div id="channels" hx-get="/channels" hx-trigger="load, channels-changed from:body" hx-indicator="#loading"></div>
     <p id="loading" class="htmx-indicator">Cargando canales…</p>
   </main>
 </body>

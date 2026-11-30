@@ -13,4 +13,7 @@ type ChannelServiceGateway interface {
 	GetChannel(ctx context.Context, id string) (Channel, error)
 	CreateChannel(ctx context.Context, candidate Channel) error
 	UpdateChannel(ctx context.Context, candidate Channel) error
+	DeleteChannel(ctx context.Context, id string) error
+	MoveChannelUp(ctx context.Context, id string) error
+	MoveChannelDown(ctx context.Context, id string) error
 }
