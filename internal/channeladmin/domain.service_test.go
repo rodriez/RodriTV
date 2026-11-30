@@ -12,6 +12,7 @@ import (
 type ServiceTestSuite struct {
 	suite.Suite
 	api     *MockChannelAPIGateway
+	core    *MockCoreGateway
 	service channeladmin.Service
 }
 
@@ -20,8 +21,10 @@ func TestService(t *testing.T) {
 }
 
 func (s *ServiceTestSuite) SetupTest() {
-	s.api = NewMockChannelAPIGateway(gomock.NewController(s.T()))
-	s.service = channeladmin.NewService(s.api)
+	ctrl := gomock.NewController(s.T())
+	s.api = NewMockChannelAPIGateway(ctrl)
+	s.core = NewMockCoreGateway(ctrl)
+	s.service = channeladmin.NewService(s.api, s.core)
 }
 
 func (s *ServiceTestSuite) existingChannel(status channeladmin.ChannelStatus) channeladmin.Channel {
@@ -319,4 +322,20 @@ func (s *ServiceTestSuite) TestMoveChannelStopsAtTheFirstFailure() {
 	err := s.service.MoveChannelUp(context.Background(), "b")
 
 	s.ErrorIs(err, channeladmin.ErrAPIUnavailable)
+}
+
+func (s *ServiceTestSuite) TestReloadListSuccessfully() {
+	s.core.EXPECT().Reload(gomock.Any()).Return(nil)
+
+	err := s.service.ReloadList(context.Background())
+
+	s.NoError(err)
+}
+
+func (s *ServiceTestSuite) TestReloadListWithListNotUpdated() {
+	s.core.EXPECT().Reload(gomock.Any()).Return(channeladmin.ErrListNotReloaded)
+
+	err := s.service.ReloadList(context.Background())
+
+	s.ErrorIs(err, channeladmin.ErrListNotReloaded)
 }

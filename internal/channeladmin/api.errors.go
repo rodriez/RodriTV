@@ -43,7 +43,7 @@ func (viewErr *ViewError) write(w http.ResponseWriter, views *template.Template)
 
 // FromError converts a domain error into an ViewError.
 // It receives err, the domain error to convert.
-// It returns a 422 error for invalid data, a 404 error for a missing resource, a 502 one if the API failed,
+// It returns a 422 error for invalid data, a 404 error for a missing resource, a 502 one if the API or Core failed,
 // or a 500 one for any other error.
 func FromError(err error) ViewError {
 	var invalid ValidationError
@@ -60,6 +60,14 @@ func FromError(err error) ViewError {
 
 	if errors.As(err, new(MissingResourceError)) {
 		return ViewError{Status: http.StatusNotFound, Message: "El canal ya no existe. Actualiza la lista."}
+	}
+
+	if errors.Is(err, ErrListNotReloaded) {
+		return ViewError{Status: http.StatusBadGateway, Message: "No se pudo actualizar; se conserva la anterior."}
+	}
+
+	if errors.Is(err, ErrCoreUnavailable) {
+		return ViewError{Status: http.StatusBadGateway, Message: "No se pudo hablar con RodriTV Core. Revisa que esté en marcha y vuelve a intentar."}
 	}
 
 	if errors.As(err, new(InfrastructureError)) {

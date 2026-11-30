@@ -11,6 +11,7 @@ import (
 var (
 	conf           Config
 	apiClient      channeladmin.APIClient
+	coreClient     channeladmin.CoreClient
 	channelService channeladmin.Service
 	channelHandler channeladmin.Handler
 )

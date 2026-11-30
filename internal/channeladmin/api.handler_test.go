@@ -305,3 +305,31 @@ func (s *HandlerTestSuite) TestMoveChannelDownWithMissingChannel() {
 
 	s.Equal(http.StatusNotFound, rec.Code)
 }
+
+func (s *HandlerTestSuite) TestReloadListSuccessfully() {
+	s.service.EXPECT().ReloadList(gomock.Any()).Return(nil)
+
+	rec := s.serve(s.handler.ReloadList)
+
+	s.Equal(http.StatusOK, rec.Code)
+	s.Contains(rec.Body.String(), "Lista actualizada.")
+}
+
+func (s *HandlerTestSuite) TestReloadListWithListNotUpdated() {
+	s.service.EXPECT().ReloadList(gomock.Any()).Return(channeladmin.ErrListNotReloaded)
+
+	rec := s.serve(s.handler.ReloadList)
+
+	s.Equal(http.StatusBadGateway, rec.Code)
+	s.Equal("#alerts", rec.Header().Get("HX-Retarget"))
+	s.Contains(rec.Body.String(), "No se pudo actualizar; se conserva la anterior.")
+}
+
+func (s *HandlerTestSuite) TestReloadListWithUnavailableCore() {
+	s.service.EXPECT().ReloadList(gomock.Any()).Return(channeladmin.ErrCoreUnavailable)
+
+	rec := s.serve(s.handler.ReloadList)
+
+	s.Equal(http.StatusBadGateway, rec.Code)
+	s.Contains(rec.Body.String(), "No se pudo hablar con RodriTV Core.")
+}

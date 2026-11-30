@@ -15,11 +15,13 @@
     <span class="actions">
       <button type="button" hx-get="/channels/new" hx-target="#channels">Nuevo canal</button>
       <button type="button" hx-get="/channels" hx-target="#channels">Actualizar</button>
+      <button type="button" hx-post="/list/reload" hx-target="#alerts" hx-indicator="#reloading" hx-disabled-elt="this">Regenerar la lista</button>
     </span>
   </header>
   <main>
     <div id="alerts" role="alert"></div>
-    <p class="notice">Los cambios llegan al televisor al reiniciar Core.</p>
+    <p id="reloading" class="htmx-indicator">Regenerando…</p>
+    <p class="notice">Los cambios llegan al televisor al regenerar la lista o reiniciar Core.</p>
     <div id="channels" hx-get="/channels" hx-trigger="load, channels-changed from:body" hx-indicator="#loading"></div>
     <p id="loading" class="htmx-indicator">Cargando canales…</p>
   </main>

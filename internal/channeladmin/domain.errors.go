@@ -72,4 +72,8 @@ const (
 	ErrChannelNotFound MissingResourceError = "channel not found"
 	// ErrAPIUnavailable indicates RodriTV API could not serve the request.
 	ErrAPIUnavailable InfrastructureError = "channel api unavailable"
+	// ErrCoreUnavailable indicates RodriTV Core could not serve the request.
+	ErrCoreUnavailable InfrastructureError = "core unavailable"
+	// ErrListNotReloaded indicates Core kept its previous channel list.
+	ErrListNotReloaded InfrastructureError = "channel list not reloaded"
 )

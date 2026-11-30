@@ -188,6 +188,16 @@ func (view SavedView) send(w http.ResponseWriter, views *template.Template, stat
 	sendHTML(w, views, status, "saved", view)
 }
 
+// ReloadedView tells the administrator the list was regenerated.
+type ReloadedView struct{}
+
+// send writes the HTML fragment.
+// It receives w, the http.ResponseWriter to write to, views, the templates, and
+// status, the HTTP status code to send.
+func (view ReloadedView) send(w http.ResponseWriter, views *template.Template, status int) {
+	sendHTML(w, views, status, "reloaded", view)
+}
+
 // sendHTML renders a template as the response. It is only used by the send and
 // write methods of the views.
 //

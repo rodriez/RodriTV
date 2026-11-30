@@ -232,6 +232,22 @@ func (h *Handler) reorder(w http.ResponseWriter, r *http.Request, change func(co
 	h.ListChannels(w, r)
 }
 
+// ReloadList makes Core regenerate its channel list and responds the notice of
+// the result.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request.
+func (h *Handler) ReloadList(w http.ResponseWriter, r *http.Request) {
+	if err := h.service.ReloadList(r.Context()); err != nil {
+		viewErr := FromError(err)
+		viewErr.write(w, h.views)
+		return
+	}
+
+	ReloadedView{}.send(w, h.views, http.StatusOK)
+}
+
 // ForbiddenOrigin responds to a request sent by another site.
 //
 // Parameters:
