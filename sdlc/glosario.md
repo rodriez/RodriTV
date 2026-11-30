@@ -17,6 +17,7 @@ Una línea por término, en orden alfabético. Solo se agregan términos aprobad
 | Posición | Número que ordena los canales en la lista | Prioridad | docs/main.md |
 | Prioridad | Número que ordena las señales de un canal; la de valor más bajo es la primera | Posición | docs/main.md |
 | Refresco | Volver a pedir la URL original de una señal para obtener una dirección autenticada vigente | Failover | INI-0000 |
+| Regeneración de lista | Core vuelve a leer los canales desde la API y reemplaza su lista, sin reiniciarse | Refresco | INI-0002 |
 | Retransmisión | Entrega de un canal encendido, compartida entre televisores | Señal | INI-0000 |
 | Segmento | Fragmento corto de video que compone una transmisión | — | INI-0000 |
 | Sesión de origen | Uso de una dirección obtenida de la fuente, desde que se pide hasta que se reemplaza | — | INI-0000 |
