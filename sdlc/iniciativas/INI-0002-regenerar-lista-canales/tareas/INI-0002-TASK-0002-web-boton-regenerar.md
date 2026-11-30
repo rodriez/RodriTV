@@ -2,7 +2,7 @@
 
 - **Iniciativa:** INI-0002
 - **Tipo:** funcionalidad
-- **Estado:** en revisión
+- **Estado:** terminada
 - **Colaborador:** Rodrigo Frias
 - **Asignada a:** agente Claude Sonnet 5.5
 - **Rama:** INI-0002-TASK-0002
