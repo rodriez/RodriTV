@@ -13,6 +13,7 @@ import (
 var (
 	conf               Config
 	channelSource      channellist.APIChannelSource
+	channelStore       channellist.FileChannelStore
 	channelListService channellist.Service
 	channelListHandler channellist.Handler
 	hlsExtractor       broadcast.HLSExtractor

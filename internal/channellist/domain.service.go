@@ -5,39 +5,38 @@ import (
 	"context"
 	"log/slog"
 	"slices"
-	"sync"
 	"time"
 )
 
-// Service keeps the published channel list. It is safe to load the list while
-// it is being queried.
+// Service keeps the published channel list in its store, which is the only
+// place the list is read from.
 type Service struct {
-	source   ChannelSourceGateway
-	mu       sync.RWMutex
-	channels []Channel
-	loaded   bool
+	source ChannelSourceGateway
+	store  ChannelStoreGateway
 }
 
 // NewService creates a Service.
 //
 // Parameters:
 //   - source: where the channels are read from.
+//   - store: where the published list is kept.
 //
-// Returns a Service without a loaded list.
-func NewService(source ChannelSourceGateway) Service {
+// Returns the Service.
+func NewService(source ChannelSourceGateway, store ChannelStoreGateway) Service {
 	return Service{
 		source: source,
+		store:  store,
 	}
 }
 
-// Load reads the channels from the source and builds the list with the active
+// Load reads the channels from the source and stores the list with the active
 // ones, ordered by list position.
 //
 // Parameters:
 //   - ctx: context of the load.
 //
-// Returns the source error if the channels cannot be read, leaving the current
-// list untouched.
+// Returns the source error if the channels cannot be read, or the store error
+// if the list cannot be saved. In both cases the stored list is kept.
 func (srv *Service) Load(ctx context.Context) error {
 	registered, err := srv.source.ListChannels(ctx)
 	if err != nil {
@@ -55,16 +54,10 @@ func (srv *Service) Load(ctx context.Context) error {
 		return cmp.Compare(a.ListPosition, b.ListPosition)
 	})
 
-	srv.mu.Lock()
-	defer srv.mu.Unlock()
-
-	srv.channels = list
-	srv.loaded = true
-
-	return nil
+	return srv.store.Save(list)
 }
 
-// LoadWithRetry loads the list, trying again if the source fails. It stops at
+// LoadWithRetry loads the list, trying again if it fails. It stops at
 // the first success.
 //
 // Parameters:
@@ -91,16 +84,9 @@ func (srv *Service) LoadWithRetry(ctx context.Context, attempts int, delay time.
 
 // ListChannels returns the published channels.
 //
-// Returns the list, or ErrListNotAvailable if it was never loaded.
+// Returns the stored list, or ErrListNotAvailable if there is none.
 func (srv *Service) ListChannels() ([]Channel, error) {
-	srv.mu.RLock()
-	defer srv.mu.RUnlock()
-
-	if !srv.loaded {
-		return nil, ErrListNotAvailable
-	}
-
-	return srv.channels, nil
+	return srv.store.Read()
 }
 
 // GetChannel looks up a published channel.
@@ -108,12 +94,15 @@ func (srv *Service) ListChannels() ([]Channel, error) {
 // Parameters:
 //   - id: channel identifier.
 //
-// Returns the channel, or ErrChannelNotFound if it is not in the list.
+// Returns the channel, or ErrChannelNotFound if it is not in the stored list or
+// there is no list.
 func (srv *Service) GetChannel(id string) (Channel, error) {
-	srv.mu.RLock()
-	defer srv.mu.RUnlock()
+	list, err := srv.store.Read()
+	if err != nil {
+		return Channel{}, ErrChannelNotFound
+	}
 
-	for _, c := range srv.channels {
+	for _, c := range list {
 		if c.ID == id {
 			return c, nil
 		}

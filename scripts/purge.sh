@@ -19,6 +19,7 @@ This will permanently delete:
   - the containers and network of the "$PROJECT" project
   - the images: ${IMAGES[*]}
   - the database in $INSTALL_DIR/db
+  - the saved channel list in $INSTALL_DIR/core
   - the configuration in $INSTALL_DIR/api
 MSG
 read -rp 'Type "yes" to continue: ' answer || answer=""
@@ -43,11 +44,15 @@ for image in "${IMAGES[@]}"; do
 done
 
 # Only the folders setup.sh created, never the whole INSTALL_DIR recursively
-for dir in "$INSTALL_DIR/db" "$INSTALL_DIR/api"; do
+for dir in "$INSTALL_DIR/db" "$INSTALL_DIR/api" "$INSTALL_DIR/core/cache"; do
     [ -e "$dir" ] || continue
     # On Linux the database files belong to the postgres user
     rm -rf "$dir" 2>/dev/null || sudo rm -rf "$dir"
 done
+
+if [ -d "$INSTALL_DIR/core" ]; then
+    rmdir "$INSTALL_DIR/core" 2>/dev/null || echo "warning: $INSTALL_DIR/core has other files, it was kept" >&2
+fi
 
 if [ -d "$INSTALL_DIR" ]; then
     rmdir "$INSTALL_DIR" 2>/dev/null || echo "warning: $INSTALL_DIR has other files, it was kept" >&2
