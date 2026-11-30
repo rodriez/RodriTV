@@ -18,7 +18,10 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH \
 FROM alpine:3.24
 
 RUN addgroup -g 1000 -S rodritv \
-    && adduser -u 1000 -S -G rodritv -h /home/rodritv rodritv
+    && adduser -u 1000 -S -G rodritv -h /home/rodritv rodritv \
+    && mkdir -p /home/rodritv/.cache \
+    && chown rodritv:rodritv /home/rodritv/.cache \
+    && chmod 700 /home/rodritv/.cache
 
 WORKDIR /home/rodritv
 

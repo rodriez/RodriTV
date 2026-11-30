@@ -20,7 +20,17 @@ else
 fi
 docker info >/dev/null 2>&1 || die "cannot connect to docker, is it running?"
 
-mkdir -p "$INSTALL_DIR/db" "$INSTALL_DIR/api"
+mkdir -p "$INSTALL_DIR/db" "$INSTALL_DIR/api" "$INSTALL_DIR/core"
+
+# Core runs as user 1000 and writes here. Docker Desktop maps the owner by
+# itself, on Linux the folder must belong to that user.
+CACHE_DIR="$INSTALL_DIR/core/cache"
+if [ ! -d "$CACHE_DIR" ]; then
+    mkdir -m 700 "$CACHE_DIR"
+fi
+if [ "$(uname -s)" = "Linux" ] && [ "$(stat -c %u "$CACHE_DIR")" != "1000" ]; then
+    sudo chown 1000:1000 "$CACHE_DIR"
+fi
 
 if [ -f "$ENV_FILE" ]; then
     echo "Keeping the existing $ENV_FILE"
@@ -85,6 +95,6 @@ echo "  ${compose[*]} ps|logs|stop|up -d|down"
 core_port="$(sed -n 's/^CORE_PORT=//p' "$ENV_FILE")"
 echo
 echo "Channel list for the TVs: http://<this-machine-ip>:${core_port:-9291}/channels.m3u"
-echo "Core reads the channels when it starts. After changing them, or if the list"
-echo "answers 404 (for instance after rebooting this machine), run:"
+echo "Core reads the channels when it starts, and keeps the last list it read."
+echo "After changing them, or if the list answers 404, run:"
 echo "  ${compose[*]} restart core"

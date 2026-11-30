@@ -44,6 +44,35 @@ func (rec ChannelRecord) ToChannel() Channel {
 	}
 }
 
+// ChannelRecordBuilder converts a domain Channel into its record.
+type ChannelRecordBuilder Channel
+
+// build creates the record of the channel.
+// It returns the resulting ChannelRecord.
+func (builder ChannelRecordBuilder) build() ChannelRecord {
+	rec := ChannelRecord{
+		ID:           builder.ID,
+		Name:         builder.Name,
+		Logo:         builder.Logo,
+		ListPosition: builder.ListPosition,
+		Status:       builder.Status,
+	}
+
+	for _, sig := range builder.Signals {
+		rec.Signals = append(rec.Signals, struct {
+			URL                string `json:"url"`
+			Priority           int    `json:"priority"`
+			NeedBrowser        bool   `json:"needBrowser"`
+			NeedRefresh        bool   `json:"needRefresh"`
+			RefreshRateSeconds int    `json:"refreshRateSeconds"`
+			BufferEnabled      bool   `json:"bufferEnabled"`
+			BufferSize         int    `json:"bufferSize"`
+		}(sig))
+	}
+
+	return rec
+}
+
 // APIChannelSource reads the channels from RodriTV API.
 type APIChannelSource struct {
 	baseURL string

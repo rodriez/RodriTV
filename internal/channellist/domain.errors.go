@@ -23,4 +23,6 @@ const (
 	ErrListNotAvailable MissingResourceError = "channel list not available"
 	// ErrSourceUnavailable indicates the channels could not be read from their source.
 	ErrSourceUnavailable InfrastructureError = "channel source unavailable"
+	// ErrListNotSaved indicates the channel list could not be stored.
+	ErrListNotSaved InfrastructureError = "channel list not saved"
 )

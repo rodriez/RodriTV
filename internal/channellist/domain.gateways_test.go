@@ -55,3 +55,56 @@ func (mr *MockChannelSourceGatewayMockRecorder) ListChannels(ctx any) *gomock.Ca
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListChannels", reflect.TypeOf((*MockChannelSourceGateway)(nil).ListChannels), ctx)
 }
+
+// MockChannelStoreGateway is a mock of ChannelStoreGateway interface.
+type MockChannelStoreGateway struct {
+	ctrl     *gomock.Controller
+	recorder *MockChannelStoreGatewayMockRecorder
+	isgomock struct{}
+}
+
+// MockChannelStoreGatewayMockRecorder is the mock recorder for MockChannelStoreGateway.
+type MockChannelStoreGatewayMockRecorder struct {
+	mock *MockChannelStoreGateway
+}
+
+// NewMockChannelStoreGateway creates a new mock instance.
+func NewMockChannelStoreGateway(ctrl *gomock.Controller) *MockChannelStoreGateway {
+	mock := &MockChannelStoreGateway{ctrl: ctrl}
+	mock.recorder = &MockChannelStoreGatewayMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockChannelStoreGateway) EXPECT() *MockChannelStoreGatewayMockRecorder {
+	return m.recorder
+}
+
+// Read mocks base method.
+func (m *MockChannelStoreGateway) Read() ([]channellist.Channel, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Read")
+	ret0, _ := ret[0].([]channellist.Channel)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Read indicates an expected call of Read.
+func (mr *MockChannelStoreGatewayMockRecorder) Read() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Read", reflect.TypeOf((*MockChannelStoreGateway)(nil).Read))
+}
+
+// Save mocks base method.
+func (m *MockChannelStoreGateway) Save(channels []channellist.Channel) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Save", channels)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Save indicates an expected call of Save.
+func (mr *MockChannelStoreGatewayMockRecorder) Save(channels any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockChannelStoreGateway)(nil).Save), channels)
+}
