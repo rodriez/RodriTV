@@ -27,6 +27,7 @@ func initRoutes() {
 	http.HandleFunc("POST /channels/{channel_id}/down", channelHandler.MoveChannelDown)
 	http.HandleFunc("POST /channels/{channel_id}/activate", channelHandler.ActivateChannel)
 	http.HandleFunc("POST /channels/{channel_id}/pause", channelHandler.PauseChannel)
+	http.HandleFunc("POST /list/reload", channelHandler.ReloadList)
 }
 
 // secure rejects changes requested by other sites, since there is no

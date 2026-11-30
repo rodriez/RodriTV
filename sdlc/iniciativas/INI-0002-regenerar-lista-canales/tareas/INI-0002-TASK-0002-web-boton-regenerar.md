@@ -2,7 +2,7 @@
 
 - **Iniciativa:** INI-0002
 - **Tipo:** funcionalidad
-- **Estado:** en curso
+- **Estado:** en revisión
 - **Colaborador:** Rodrigo Frias
 - **Asignada a:** agente Claude Sonnet 5.5
 - **Rama:** INI-0002-TASK-0002
@@ -11,7 +11,7 @@
 - **Riesgo:** bajo
 - **Tamaño:** S
 - **Presupuesto:** S 2 %
-- **Consumo real:** 12 % semanal al empezar (aproximado)
+- **Consumo real:** 12 % semanal al empezar (aproximado) → sin dato al cerrar
 - **Iteraciones:** 0/3
 - **Forzada por el colaborador:** no
 
@@ -19,11 +19,11 @@
 Que el Administrador pida la regeneración desde RodriTV Web (FEAT-0017).
 
 ## Criterios de aceptación
-- [ ] Un botón "Regenerar la lista" pide a Core la regeneración a través del BFF, con la dirección de `CORE_URL`.
-- [ ] Muestra "Lista actualizada" o "No se pudo actualizar; se conserva la anterior".
-- [ ] Si Core no responde, lo avisa.
+- [x] Un botón "Regenerar la lista" pide a Core la regeneración a través del BFF, con la dirección de `CORE_URL`.
+- [x] Muestra "Lista actualizada" o "No se pudo actualizar; se conserva la anterior".
+- [x] Si Core no responde, lo avisa.
 - [ ] El botón se usa bien en celular y en laptop.
-- [ ] `CLAUDE.md` indica `CORE_URL` en la forma de correr la Web.
+- [x] `CLAUDE.md` indica `CORE_URL` en la forma de correr la Web.
 
 ## Dependencias
 - INI-0002-TASK-0000

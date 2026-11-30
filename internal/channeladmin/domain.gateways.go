@@ -4,6 +4,13 @@ import "context"
 
 //go:generate mockgen -source=domain.gateways.go -destination=domain.gateways_test.go -package=channeladmin_test
 
+// CoreGateway is the port to RodriTV Core.
+type CoreGateway interface {
+	// Reload asks Core to regenerate its channel list. It returns
+	// ErrListNotReloaded if Core kept the previous one, or ErrCoreUnavailable.
+	Reload(ctx context.Context) error
+}
+
 // ChannelAPIGateway is the port to RodriTV API.
 type ChannelAPIGateway interface {
 	List(ctx context.Context) ([]Channel, error)

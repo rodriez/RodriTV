@@ -8,18 +8,21 @@ import (
 
 // Service implements the channel management of the administrator.
 type Service struct {
-	api ChannelAPIGateway
+	api  ChannelAPIGateway
+	core CoreGateway
 }
 
 // NewService creates a Service.
 //
 // Parameters:
 //   - api: access to the registered channels.
+//   - core: access to the published list.
 //
 // Returns the service.
-func NewService(api ChannelAPIGateway) Service {
+func NewService(api ChannelAPIGateway, core CoreGateway) Service {
 	return Service{
-		api: api,
+		api:  api,
+		core: core,
 	}
 }
 
@@ -39,6 +42,16 @@ func (srv *Service) ListChannels(ctx context.Context) ([]Channel, error) {
 	slices.SortStableFunc(list, func(a, b Channel) int { return cmp.Compare(a.ListPosition, b.ListPosition) })
 
 	return list, nil
+}
+
+// ReloadList makes Core regenerate its channel list with the latest changes.
+//
+// Parameters:
+//   - ctx: request context.
+//
+// Returns nil, ErrListNotReloaded or ErrCoreUnavailable.
+func (srv *Service) ReloadList(ctx context.Context) error {
+	return srv.core.Reload(ctx)
 }
 
 // ActivateChannel sets a channel as active.

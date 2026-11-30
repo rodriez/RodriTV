@@ -32,11 +32,13 @@ button {
 .htmx-indicator { display: none; }
 .htmx-indicator.htmx-request { display: block; }
 
-.alert {
+.alert, .success {
   padding: .75rem 1rem;
   border: 1px solid #c33;
   border-radius: .5rem;
 }
+
+.success { border-color: light-dark(#176b2c, #6fd388); }
 
 .channels {
   display: grid;

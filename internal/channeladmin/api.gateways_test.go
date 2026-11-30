@@ -172,6 +172,20 @@ func (mr *MockChannelServiceGatewayMockRecorder) PauseChannel(ctx, id any) *gomo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PauseChannel", reflect.TypeOf((*MockChannelServiceGateway)(nil).PauseChannel), ctx, id)
 }
 
+// ReloadList mocks base method.
+func (m *MockChannelServiceGateway) ReloadList(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReloadList", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ReloadList indicates an expected call of ReloadList.
+func (mr *MockChannelServiceGatewayMockRecorder) ReloadList(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReloadList", reflect.TypeOf((*MockChannelServiceGateway)(nil).ReloadList), ctx)
+}
+
 // UpdateChannel mocks base method.
 func (m *MockChannelServiceGateway) UpdateChannel(ctx context.Context, candidate channeladmin.Channel) error {
 	m.ctrl.T.Helper()

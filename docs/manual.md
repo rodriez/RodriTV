@@ -173,6 +173,8 @@ El administrador puede pedir desde la Web que Core regenere su lista de canales,
 - Las cargas de la lista van de a una: si hay otra en curso, la regeneración espera a que termine.
 - La regeneración no toca los canales encendidos: siguen con las señales que tenían hasta apagarse (ver [FEAT-0011](#feat-0011--retransmisión-compartida)). Un canal que se pausó o eliminó deja de responder en su `.m3u8`.
 - Core rechaza el pedido si un navegador lo envía desde otro origen.
+- En la Web, el botón "Regenerar la lista" muestra "Lista actualizada", "No se pudo actualizar; se conserva la anterior" o, si Core no responde, un aviso de que no se pudo hablar con él.
+- SSIPTV puede conservar la lista anterior: puede hacer falta recargarla en el televisor.
 
 ### FEAT-0014 — Estado en vivo
 

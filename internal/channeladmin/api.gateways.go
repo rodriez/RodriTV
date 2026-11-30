@@ -7,6 +7,7 @@ import "context"
 // ChannelServiceGateway is the port the handler consumes.
 type ChannelServiceGateway interface {
 	ListChannels(ctx context.Context) ([]Channel, error)
+	ReloadList(ctx context.Context) error
 	ActivateChannel(ctx context.Context, id string) (Channel, error)
 	PauseChannel(ctx context.Context, id string) (Channel, error)
 	NewChannelDraft(ctx context.Context) (Channel, error)

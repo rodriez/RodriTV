@@ -17,6 +17,44 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
+// MockCoreGateway is a mock of CoreGateway interface.
+type MockCoreGateway struct {
+	ctrl     *gomock.Controller
+	recorder *MockCoreGatewayMockRecorder
+	isgomock struct{}
+}
+
+// MockCoreGatewayMockRecorder is the mock recorder for MockCoreGateway.
+type MockCoreGatewayMockRecorder struct {
+	mock *MockCoreGateway
+}
+
+// NewMockCoreGateway creates a new mock instance.
+func NewMockCoreGateway(ctrl *gomock.Controller) *MockCoreGateway {
+	mock := &MockCoreGateway{ctrl: ctrl}
+	mock.recorder = &MockCoreGatewayMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockCoreGateway) EXPECT() *MockCoreGatewayMockRecorder {
+	return m.recorder
+}
+
+// Reload mocks base method.
+func (m *MockCoreGateway) Reload(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Reload", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Reload indicates an expected call of Reload.
+func (mr *MockCoreGatewayMockRecorder) Reload(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Reload", reflect.TypeOf((*MockCoreGateway)(nil).Reload), ctx)
+}
+
 // MockChannelAPIGateway is a mock of ChannelAPIGateway interface.
 type MockChannelAPIGateway struct {
 	ctrl     *gomock.Controller
