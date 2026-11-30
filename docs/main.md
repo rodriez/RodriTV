@@ -25,15 +25,16 @@ Cada canal puede tener varias señales de transmisión. Si una se corta, RodriTV
 |---|---|---|
 | Base de datos | PostgreSQL | Almacena los canales y sus señales. |
 | RodriTV API | Go | Administra los canales. |
-| RodriTV Web | SPA con HTMX y JavaScript vanilla | Interfaz del administrador para gestionar canales y señales. |
+| RodriTV Web | Servidor en Go (BFF) y SPA con HTMX y JavaScript vanilla | Interfaz del administrador para gestionar canales y señales. El servidor entrega la SPA e intermedia entre ella y RodriTV API. |
 | RodriTV Core | Servidor | Publica los endpoints `.m3u` y `.m3u8` y gestiona la retransmisión: conexión a las fuentes, buffer y cambio de señal. |
 
 Cada componente corre en su propio contenedor y el conjunto se despliega con docker-compose.
 
 ```mermaid
 flowchart LR
-    admin([Administrador]) --> web[RodriTV Web]
-    web --> api[RodriTV API]
+    admin([Administrador]) --> spa[SPA en el navegador]
+    spa -->|HTML| web[RodriTV Web: BFF]
+    web -->|JSON| api[RodriTV API]
     web -->|regenerar lista| core
     api --> db[(PostgreSQL)]
     core -->|lee canales al iniciar| api
@@ -42,6 +43,8 @@ flowchart LR
 ```
 
 RodriTV Core lee la lista de canales desde RodriTV API al iniciar y cuando el administrador pide regenerarla desde la Web; no accede directamente a la base de datos.
+
+La SPA y el BFF forman RodriTV Web: el navegador solo habla con el BFF, que consulta la API y le responde HTML.
 
 El diagrama muestra los flujos principales. Cómo conoce la Web el estado de las transmisiones se definirá en los RFC.
 
@@ -57,6 +60,7 @@ El diagrama muestra los flujos principales. Cómo conoce la Web el estado de las
 | Lista `.m3u` | Lista unificada con todos los canales disponibles. |
 | Endpoint `.m3u8` | Dirección propia de cada canal, identificada por su id, desde la que se reproduce. |
 | Failover | Cambio automático a otra señal cuando la actual se corta. |
+| BFF | Servidor de RodriTV Web que entrega la SPA e intermedia entre ella y RodriTV API. |
 | Buffer | Video acumulado antes de entregarlo, para absorber cortes o variaciones de la fuente. |
 
 ## Supuestos y fuera de alcance

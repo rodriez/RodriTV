@@ -1,0 +1,23 @@
+{{define "channel-list" -}}
+{{if . -}}
+<ul class="channels">
+{{range .}}{{template "channel" .}}{{end -}}
+</ul>
+{{- else -}}
+<p class="empty">Todavía no hay canales.</p>
+{{- end}}
+{{- end}}
+
+{{define "channel" -}}
+<li class="channel">
+  <span class="position" title="Posición">{{.ListPosition}}</span>
+  <span class="logo">{{if .Logo}}<img src="{{.Logo}}" alt="" referrerpolicy="no-referrer">{{end}}</span>
+  <span class="name">{{.Name}}</span>
+  <span class="status {{if .Active}}active{{else}}paused{{end}}">{{if .Active}}Activo{{else}}Pausado{{end}}</span>
+  <button type="button" hx-post="/channels/{{.ID}}/{{if .Active}}pause{{else}}activate{{end}}" hx-target="closest li" hx-swap="outerHTML" hx-disabled-elt="this">{{if .Active}}Pausar{{else}}Activar{{end}}</button>
+</li>
+{{end}}
+
+{{define "alert" -}}
+<p class="alert">{{.Message}}</p>
+{{- end}}

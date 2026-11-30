@@ -1,0 +1,109 @@
+package channeladmin
+
+import (
+	"html/template"
+	"io/fs"
+	"net/http"
+)
+
+// Handler serves RodriTV Web: the page and the HTML fragments it asks for.
+type Handler struct {
+	service ChannelServiceGateway
+	assets  fs.FS
+	views   *template.Template
+}
+
+// NewHandler creates a Handler. It panics if the templates are invalid, since
+// the application cannot work without them.
+//
+// Parameters:
+//   - service: channel management.
+//   - files: web files, with the "static" and "template" folders.
+//
+// Returns the handler.
+func NewHandler(service ChannelServiceGateway, files fs.FS) Handler {
+	// It only fails on an invalid folder name, and this one is fixed.
+	assets, _ := fs.Sub(files, "static")
+
+	return Handler{
+		service: service,
+		assets:  assets,
+		views:   template.Must(template.ParseFS(files, "template/*.html")),
+	}
+}
+
+// GetPage responds the single page of the application.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request.
+func (h *Handler) GetPage(w http.ResponseWriter, r *http.Request) {
+	http.ServeFileFS(w, r, h.assets, "index.html")
+}
+
+// GetAsset responds a script or style sheet of the page.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request, with the file name in the "file" path value.
+func (h *Handler) GetAsset(w http.ResponseWriter, r *http.Request) {
+	http.ServeFileFS(w, r, h.assets, r.PathValue("file"))
+}
+
+// ListChannels responds the list of channels.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request.
+func (h *Handler) ListChannels(w http.ResponseWriter, r *http.Request) {
+	channels, err := h.service.ListChannels(r.Context())
+	if err != nil {
+		viewErr := FromError(err)
+		viewErr.write(w, h.views)
+		return
+	}
+
+	ChannelListViewBuilder(channels).build().send(w, h.views, http.StatusOK)
+}
+
+// ActivateChannel activates a channel and responds its new view.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request, with the "channel_id" path value.
+func (h *Handler) ActivateChannel(w http.ResponseWriter, r *http.Request) {
+	channel, err := h.service.ActivateChannel(r.Context(), r.PathValue("channel_id"))
+	if err != nil {
+		viewErr := FromError(err)
+		viewErr.write(w, h.views)
+		return
+	}
+
+	ChannelViewBuilder(channel).build().send(w, h.views, http.StatusOK)
+}
+
+// PauseChannel pauses a channel and responds its new view.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request, with the "channel_id" path value.
+func (h *Handler) PauseChannel(w http.ResponseWriter, r *http.Request) {
+	channel, err := h.service.PauseChannel(r.Context(), r.PathValue("channel_id"))
+	if err != nil {
+		viewErr := FromError(err)
+		viewErr.write(w, h.views)
+		return
+	}
+
+	ChannelViewBuilder(channel).build().send(w, h.views, http.StatusOK)
+}
+
+// ForbiddenOrigin responds to a request sent by another site.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: rejected request.
+func (h *Handler) ForbiddenOrigin(w http.ResponseWriter, r *http.Request) {
+	viewErr := ViewError{Status: http.StatusForbidden, Message: "Petición rechazada: viene de otro origen."}
+	viewErr.write(w, h.views)
+}

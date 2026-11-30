@@ -1,0 +1,14 @@
+package channeladmin
+
+import "context"
+
+//go:generate mockgen -source=domain.gateways.go -destination=domain.gateways_test.go -package=channeladmin_test
+
+// ChannelAPIGateway is the port to RodriTV API.
+type ChannelAPIGateway interface {
+	List(ctx context.Context) ([]Channel, error)
+	// Get returns an empty Channel if it does not exist.
+	Get(ctx context.Context, id string) (Channel, error)
+	// Replace overwrites every attribute of the channel.
+	Replace(ctx context.Context, candidate *Channel) error
+}

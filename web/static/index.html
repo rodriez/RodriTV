@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}'>
+  <title>RodriTV</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>RodriTV</h1>
+    <button type="button" hx-get="/channels" hx-target="#channels">Actualizar</button>
+  </header>
+  <main>
+    <div id="alerts" role="alert"></div>
+    <p class="notice">Los cambios llegan al televisor al reiniciar Core.</p>
+    <div id="channels" hx-get="/channels" hx-trigger="load" hx-indicator="#loading"></div>
+    <p id="loading" class="htmx-indicator">Cargando canales…</p>
+  </main>
+</body>
+</html>
