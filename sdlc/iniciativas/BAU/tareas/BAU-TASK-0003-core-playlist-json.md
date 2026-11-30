@@ -2,16 +2,16 @@
 
 - **Iniciativa:** BAU
 - **Tipo:** ajuste
-- **Estado:** pendiente
+- **Estado:** en curso
 - **Colaborador:** Rodrigo Frias
-- **Asignada a:** nadie
+- **Asignada a:** agente Claude Sonnet 5.5
 - **Rama:** BAU-TASK-0003
 - **Proyecto:** core (incluye cambios de `compartido`, ver "Forzada")
 - **Integrable sola:** sí
 - **Riesgo:** medio
 - **Tamaño:** M
 - **Presupuesto:** M 4 %
-- **Consumo real:**
+- **Consumo real:** (inicial: pendiente del dato de /usage)
 - **Iteraciones:** 0/3
 - **Forzada por el colaborador:** sí. Toca `core` y `compartido` (`docker-compose.yaml`, `setup.sh`, `purge.sh`) en una sola tarea. Contra señalada: son dos proyectos, que se verifican por separado.
 
