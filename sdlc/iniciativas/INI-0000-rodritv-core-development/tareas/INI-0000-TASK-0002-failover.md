@@ -11,7 +11,7 @@
 - **Riesgo:** medio
 - **Tamaño:** M
 - **Presupuesto:** M 4 %
-- **Consumo real:** sin dato
+- **Consumo real:** al empezar sin dato (la lectura anterior fue 9 % semanal) → 9 % al cerrar = menos de 1 % (aproximado); sesión al 25 %
 - **Iteraciones:** 0/3
 - **Forzada por el colaborador:** no
 
