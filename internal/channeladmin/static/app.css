@@ -1,0 +1,76 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  --line: #8884;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.notice, .empty, .htmx-indicator { opacity: .7; }
+
+.htmx-indicator { display: none; }
+.htmx-indicator.htmx-request { display: block; }
+
+.alert {
+  padding: .75rem 1rem;
+  border: 1px solid #c33;
+  border-radius: .5rem;
+}
+
+.channels {
+  display: grid;
+  gap: .75rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Phone: each channel is a card */
+.channel {
+  display: grid;
+  grid-template-columns: auto 3rem minmax(0, 1fr);
+  grid-template-areas:
+    "position logo name"
+    "status status action";
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+}
+
+.position { grid-area: position; min-width: 2ch; text-align: right; }
+.logo { grid-area: logo; height: 3rem; }
+.logo img { width: 100%; height: 100%; object-fit: contain; }
+.name { grid-area: name; overflow-wrap: anywhere; font-weight: 600; }
+.status { grid-area: status; }
+.status.active { color: light-dark(#176b2c, #6fd388); }
+.status.paused { opacity: .7; }
+.channel button { grid-area: action; justify-self: end; }
+
+/* Laptop: each channel is a row */
+@media (min-width: 40rem) {
+  .channel {
+    grid-template-columns: auto 3rem minmax(0, 1fr) 6rem 7rem;
+    grid-template-areas: "position logo name status action";
+  }
+}

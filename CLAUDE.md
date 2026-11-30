@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-RodriTV is a TV channel aggregator: it ingests feeds from various sources and is meant to broadcast them as a unified IPTV playlist. So far there is the channel CRUD API and the first part of RodriTV Core, which publishes the `.m3u` list (Go 1.27, PostgreSQL via pgx, standard library `net/http` routing).
+RodriTV is a TV channel aggregator: it ingests feeds from various sources and is meant to broadcast them as a unified IPTV playlist. So far there is the channel CRUD API, the first part of RodriTV Core, which publishes the `.m3u` list, and the first screen of RodriTV Web (Go 1.27, PostgreSQL via pgx, standard library `net/http` routing).
 
-Product documentation is in Spanish: `docs/main.md` (overview, components, glossary) and `docs/manual.md` (expected behavior, with stable `FEAT-XXXX` identifiers). It describes the target product, so parts of it are not implemented yet: RodriTV Web does not exist, and the API does not yet purge `DELETED` channels on startup (FEAT-0004).
+Product documentation is in Spanish: `docs/main.md` (overview, components, glossary) and `docs/manual.md` (expected behavior, with stable `FEAT-XXXX` identifiers). It describes the target product, so parts of it are not implemented yet: RodriTV Web only lists, activates and pauses channels, and the API does not yet purge `DELETED` channels on startup (FEAT-0004).
 
 ## Repository structure and design principles
 
@@ -38,6 +38,7 @@ go test ./internal/tvchannels -run TestHandler -testify.m TestAddChannelWithInva
 
 DATABASE_URL=postgres://... go run ./cmd/api   # listens on :9290
 API_URL=http://localhost:9290 go run ./cmd/core   # listens on :9291
+API_URL=http://localhost:9290 go run ./cmd/web    # listens on :9292
 
 make install    # build and start the docker-compose stack: db, api, core (asks for a DB password)
 make uninstall  # remove the stack AND its data
@@ -76,6 +77,8 @@ Things that span several files:
 `internal/channellist` is Core's module for the published list, with the same layers. It reads the channels from the API over HTTP (it does not import `tvchannels` or touch the database) at startup, in the background, with up to 5 attempts 5 minutes apart. Each load saves the list to `$HOME/.cache/playlist.json` (written atomically, mode 0600 since it holds signal URLs), and both `/channels.m3u` and the broadcasts read only that file, so a previous run's list is served while the API fails. `/channels.m3u` answers 404 when there is no file or it is damaged. Under docker-compose the folder is mounted from `$RODRITV_HOME/core/cache`.
 
 `internal/broadcast` is Core's module that relays channels (`/channels/{id}/index.m3u8` and its segments), one relay per channel, started on demand and stopped after an idle hour. How video is obtained is behind the `ExtractorGateway` port: the domain takes for each signal the first extractor that `Supports` it, fails over by priority when `Extract` returns (30 s wait once all fail), and the `Timeline` deduplicates, buffers and numbers whatever it delivers. `HLSExtractor` is the only implementation (signals without `needBrowser`); register new ones in `cmd/core`. Source URLs carry credentials: never log them.
+
+`internal/channeladmin` is the module of RodriTV Web, a Go BFF run by `cmd/web`, with the same layers. It reads and replaces channels through the API over HTTP and answers HTML fragments (`templates/`) to HTMX; `static/` holds the single page, vanilla JavaScript, CSS and a vendored htmx 2.0.8, all embedded in the binary. Changing a status replaces the whole channel, so every attribute must travel in `ChannelRecord`. Errors are HTML fragments retargeted to `#alerts`. There is no authentication: `cmd/web` rejects cross-origin changes and sets a CSP that forbids inline scripts and styles. Screens must work on phone and laptop, and signal URLs are never logged.
 
 ## Generated code
 
