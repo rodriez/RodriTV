@@ -57,8 +57,8 @@ func (h *Handler) GetAsset(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) ListChannels(w http.ResponseWriter, r *http.Request) {
 	channels, err := h.service.ListChannels(r.Context())
 	if err != nil {
-		apiErr := FromError(err)
-		apiErr.write(w)
+		viewErr := FromError(err)
+		viewErr.write(w)
 		return
 	}
 
@@ -73,8 +73,8 @@ func (h *Handler) ListChannels(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) ActivateChannel(w http.ResponseWriter, r *http.Request) {
 	channel, err := h.service.ActivateChannel(r.Context(), r.PathValue("channel_id"))
 	if err != nil {
-		apiErr := FromError(err)
-		apiErr.write(w)
+		viewErr := FromError(err)
+		viewErr.write(w)
 		return
 	}
 
@@ -89,8 +89,8 @@ func (h *Handler) ActivateChannel(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) PauseChannel(w http.ResponseWriter, r *http.Request) {
 	channel, err := h.service.PauseChannel(r.Context(), r.PathValue("channel_id"))
 	if err != nil {
-		apiErr := FromError(err)
-		apiErr.write(w)
+		viewErr := FromError(err)
+		viewErr.write(w)
 		return
 	}
 
