@@ -6,6 +6,7 @@ Una línea por término, en orden alfabético. Solo se agregan términos aprobad
 | Término | Significa | No confundir con | Origen |
 |---|---|---|---|
 | Administrador | Quien gestiona canales y señales desde RodriTV Web | Televidente | docs/main.md |
+| BFF | Servidor de RodriTV Web que entrega la SPA e intermedia entre ella y RodriTV API | RodriTV API | INI-0001 |
 | Buffer | Video acumulado antes de entregarlo, para absorber cortes o variaciones de la fuente | — | docs/main.md |
 | Canal | Entrada de la lista que ve el televidente: nombre, logo, posición, estado y señales | Señal | docs/main.md |
 | Endpoint `.m3u8` | Dirección propia de cada canal, identificada por su id, desde la que se reproduce | Lista `.m3u` | docs/main.md |
