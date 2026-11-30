@@ -18,6 +18,21 @@
 
   const maxSignals = 5;
 
+  // Each of these numbers only applies while its option is checked.
+  const options = { needRefresh: "refreshRateSeconds", bufferEnabled: "bufferSize" };
+
+  // A disabled field keeps its value, in case the option is checked again.
+  const toggleOptionFields = (signal) => {
+    for (const [option, number] of Object.entries(options)) {
+      signal.querySelector(`[name$='.${number}']`).disabled = !signal.querySelector(`[name$='.${option}']`).checked;
+    }
+  };
+
+  document.addEventListener("change", (event) => {
+    const signal = event.target.closest(".signal");
+    if (signal) toggleOptionFields(signal);
+  });
+
   // Field names carry the place of their signal, so they must stay consecutive.
   const arrangeSignals = (form) => {
     const signals = form.querySelectorAll(".signals .signal");
@@ -27,6 +42,7 @@
         field.name = field.name.replace(/^signals\.\d+\./, `signals.${index}.`);
       });
       signal.querySelector("[data-remove-signal]").hidden = signals.length === 1;
+      toggleOptionFields(signal);
     });
     form.querySelector("[data-add-signal]").disabled = signals.length >= maxSignals;
   };
