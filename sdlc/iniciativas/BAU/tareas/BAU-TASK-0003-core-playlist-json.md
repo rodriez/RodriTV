@@ -2,7 +2,7 @@
 
 - **Iniciativa:** BAU
 - **Tipo:** ajuste
-- **Estado:** en revisión
+- **Estado:** terminada
 - **Colaborador:** Rodrigo Frias
 - **Asignada a:** agente Claude Sonnet 5.5
 - **Rama:** BAU-TASK-0003
