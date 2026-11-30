@@ -24,7 +24,10 @@ cmd/<ejecutable>/          inicialización y cableado
 build/<ejecutable>/        Dockerfile
 internal/<módulo>/         un módulo por concepto del dominio, un solo paquete
 scripts/db/                migrations/, queries/, sqlc.yaml
+web/                       static/ (archivos estáticos y SPA) y template/ (plantillas del servidor)
 ```
+
+La estructura sigue [golang-standards/project-layout](https://github.com/golang-standards/project-layout). Los archivos web (HTML, CSS, JavaScript, plantillas) van en `web/`, nunca bajo `internal/`. Como `go:embed` no lee carpetas superiores, `web/files.go` los incrusta y `cmd/<ejecutable>` se los pasa al handler como `fs.FS`.
 
 Dentro de un módulo no hay subpaquetes: la capa es el prefijo del archivo.
 
