@@ -14,7 +14,10 @@
   <span class="logo">{{if .Logo}}<img src="{{.Logo}}" alt="" referrerpolicy="no-referrer">{{end}}</span>
   <span class="name">{{.Name}}</span>
   <span class="status {{if .Active}}active{{else}}paused{{end}}">{{if .Active}}Activo{{else}}Pausado{{end}}</span>
-  <button type="button" hx-post="/channels/{{.ID}}/{{if .Active}}pause{{else}}activate{{end}}" hx-target="closest li" hx-swap="outerHTML" hx-disabled-elt="this">{{if .Active}}Pausar{{else}}Activar{{end}}</button>
+  <span class="actions">
+    <button type="button" hx-get="/channels/{{.ID}}/edit" hx-target="#channels">Editar</button>
+    <button type="button" hx-post="/channels/{{.ID}}/{{if .Active}}pause{{else}}activate{{end}}" hx-target="closest li" hx-swap="outerHTML" hx-disabled-elt="this">{{if .Active}}Pausar{{else}}Activar{{end}}</button>
+  </span>
 </li>
 {{end}}
 

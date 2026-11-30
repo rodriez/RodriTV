@@ -141,21 +141,36 @@ func (api *APIClient) Get(ctx context.Context, id string) (Channel, error) {
 	return rec.ToChannel(), nil
 }
 
+// Create registers a new channel.
+//
+// Parameters:
+//   - ctx: request context.
+//   - candidate: channel to register, without ID.
+//
+// Returns nil, ErrRejectedByAPI or ErrAPIUnavailable.
+func (api *APIClient) Create(ctx context.Context, candidate *Channel) error {
+	found, err := api.send(ctx, http.MethodPost, api.baseURL, candidate)
+	if err != nil {
+		return err
+	}
+
+	if !found {
+		slog.Error("channel creation not found in the api, check its address")
+		return ErrAPIUnavailable
+	}
+
+	return nil
+}
+
 // Replace overwrites a channel.
 //
 // Parameters:
 //   - ctx: request context.
 //   - candidate: channel with every attribute to keep.
 //
-// Returns nil, ErrChannelNotFound or ErrAPIUnavailable.
+// Returns nil, ErrChannelNotFound, ErrRejectedByAPI or ErrAPIUnavailable.
 func (api *APIClient) Replace(ctx context.Context, candidate *Channel) error {
-	body, err := json.Marshal(ChannelRecordBuilder(*candidate).build())
-	if err != nil {
-		slog.Error("error encoding the channel", "channel", candidate.ID, "error", err)
-		return ErrAPIUnavailable
-	}
-
-	found, err := api.call(ctx, http.MethodPut, api.baseURL+"/"+url.PathEscape(candidate.ID), bytes.NewReader(body), &ChannelRecord{})
+	found, err := api.send(ctx, http.MethodPut, api.baseURL+"/"+url.PathEscape(candidate.ID), candidate)
 	if err != nil {
 		return err
 	}
@@ -167,6 +182,25 @@ func (api *APIClient) Replace(ctx context.Context, candidate *Channel) error {
 	return nil
 }
 
+// send writes a channel to the API.
+//
+// Parameters:
+//   - ctx: request context.
+//   - method: HTTP method.
+//   - address: resource address.
+//   - candidate: channel to send.
+//
+// Returns the same values as call.
+func (api *APIClient) send(ctx context.Context, method, address string, candidate *Channel) (bool, error) {
+	body, err := json.Marshal(ChannelRecordBuilder(*candidate).build())
+	if err != nil {
+		slog.Error("error encoding the channel", "channel", candidate.ID, "error", err)
+		return false, ErrAPIUnavailable
+	}
+
+	return api.call(ctx, method, address, bytes.NewReader(body), &ChannelRecord{})
+}
+
 // call sends a request to the API and decodes a successful response.
 //
 // Parameters:
@@ -176,8 +210,8 @@ func (api *APIClient) Replace(ctx context.Context, candidate *Channel) error {
 //   - body: JSON to send, or nil.
 //   - out: destination of the response.
 //
-// Returns false if the API answers 404, and ErrAPIUnavailable if the request
-// fails or the response cannot be used.
+// Returns false if the API answers 404, ErrRejectedByAPI if it answers 400, and
+// ErrAPIUnavailable if the request fails or the response cannot be used.
 func (api *APIClient) call(ctx context.Context, method, address string, body io.Reader, out any) (bool, error) {
 	req, err := http.NewRequestWithContext(ctx, method, address, body)
 	if err != nil {
@@ -200,7 +234,12 @@ func (api *APIClient) call(ctx context.Context, method, address string, body io.
 		return false, nil
 	}
 
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode == http.StatusBadRequest {
+		slog.Warn("request rejected by the api", "method", method)
+		return false, ErrRejectedByAPI
+	}
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		slog.Error("unexpected status from the api", "method", method, "status", resp.StatusCode)
 		return false, ErrAPIUnavailable
 	}

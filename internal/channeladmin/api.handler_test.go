@@ -3,6 +3,8 @@ package channeladmin_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/rodriez/RodriTV/internal/channeladmin"
@@ -150,4 +152,116 @@ func (s *HandlerTestSuite) TestForbiddenOrigin() {
 
 	s.Equal(http.StatusForbidden, rec.Code)
 	s.Contains(rec.Body.String(), "otro origen")
+}
+
+func (s *HandlerTestSuite) submit(handle http.HandlerFunc, form url.Values) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.SetPathValue("channel_id", "a")
+	rec := httptest.NewRecorder()
+
+	handle(rec, req)
+
+	return rec
+}
+
+func (s *HandlerTestSuite) channelForm() url.Values {
+	return url.Values{
+		"name": {" Noticias "}, "logo": {"l.png"}, "listPosition": {"2"}, "status": {"ACTIVE"},
+		"signals.0.url": {"u1"}, "signals.0.priority": {"1"}, "signals.0.needBrowser": {"on"},
+		"signals.0.needRefresh": {"on"}, "signals.0.refreshRateSeconds": {"30"},
+		"signals.0.bufferEnabled": {"on"}, "signals.0.bufferSize": {"10"},
+		// Unchecked options drop their numbers
+		"signals.1.url": {"u2"}, "signals.1.priority": {"2"}, "signals.1.refreshRateSeconds": {"9"},
+	}
+}
+
+func (s *HandlerTestSuite) submittedChannel() channeladmin.Channel {
+	return channeladmin.Channel{
+		Name: "Noticias", Logo: "l.png", ListPosition: 2, Status: channeladmin.ChannelStatusActive,
+		Signals: []channeladmin.Signal{
+			{URL: "u1", Priority: 1, NeedBrowser: true, NeedRefresh: true, RefreshRateSeconds: 30, BufferEnabled: true, BufferSize: 10},
+			{URL: "u2", Priority: 2},
+		},
+	}
+}
+
+func (s *HandlerTestSuite) TestCreateChannelSuccessfully() {
+	s.service.EXPECT().CreateChannel(gomock.Any(), s.submittedChannel()).Return(nil)
+
+	rec := s.submit(s.handler.CreateChannel, s.channelForm())
+
+	s.Equal(http.StatusOK, rec.Code)
+	s.Contains(rec.Body.String(), `hx-get="/channels"`)
+}
+
+func (s *HandlerTestSuite) TestCreateChannelWithInvalidSignal() {
+	s.service.EXPECT().CreateChannel(gomock.Any(), gomock.Any()).
+		Return(channeladmin.SignalError{Number: 2, Cause: channeladmin.ErrRepeatedPriority})
+
+	rec := s.submit(s.handler.CreateChannel, s.channelForm())
+
+	s.Equal(http.StatusUnprocessableEntity, rec.Code)
+	s.Equal("#alerts", rec.Header().Get("HX-Retarget"))
+	s.Contains(rec.Body.String(), "Señal 2: otra señal ya usa esa prioridad.")
+}
+
+func (s *HandlerTestSuite) TestCreateChannelWithHugeForm() {
+	rec := s.submit(s.handler.CreateChannel, url.Values{"name": {strings.Repeat("a", 70<<10)}})
+
+	s.Equal(http.StatusBadRequest, rec.Code)
+}
+
+func (s *HandlerTestSuite) TestUpdateChannelSuccessfully() {
+	expected := s.submittedChannel()
+	expected.ID = "a"
+	s.service.EXPECT().UpdateChannel(gomock.Any(), expected).Return(nil)
+
+	rec := s.submit(s.handler.UpdateChannel, s.channelForm())
+
+	s.Equal(http.StatusOK, rec.Code)
+}
+
+func (s *HandlerTestSuite) TestUpdateChannelWithInvalidPosition() {
+	form := s.channelForm()
+	form.Set("listPosition", "")
+	expected := s.submittedChannel()
+	expected.ID, expected.ListPosition = "a", -1
+	s.service.EXPECT().UpdateChannel(gomock.Any(), expected).Return(channeladmin.ErrInvalidListPosition)
+
+	rec := s.submit(s.handler.UpdateChannel, form)
+
+	s.Contains(rec.Body.String(), "La posición debe ser un número")
+}
+
+func (s *HandlerTestSuite) TestNewChannelSuccessfully() {
+	s.service.EXPECT().NewChannelDraft(gomock.Any()).Return(channeladmin.Channel{
+		ListPosition: 4, Signals: []channeladmin.Signal{{Priority: 1}},
+	}, nil)
+
+	rec := s.serve(s.handler.NewChannel)
+
+	s.Contains(rec.Body.String(), `hx-post="/channels"`)
+	s.Contains(rec.Body.String(), `name="listPosition" value="4"`)
+	s.NotContains(rec.Body.String(), `name="status"`)
+}
+
+func (s *HandlerTestSuite) TestEditChannelSuccessfully() {
+	s.service.EXPECT().GetChannel(gomock.Any(), "a").Return(s.existingChannel(), nil)
+
+	rec := s.serve(s.handler.EditChannel, "channel_id", "a")
+
+	body := rec.Body.String()
+	s.Contains(body, `hx-put="/channels/a"`)
+	s.Contains(body, `value="https://example.com/live.m3u8?token=secret"`)
+	s.Contains(body, `<option value="ACTIVE" selected>`)
+	s.Equal("no-store", rec.Header().Get("Cache-Control"))
+}
+
+func (s *HandlerTestSuite) TestEditChannelWithMissingChannel() {
+	s.service.EXPECT().GetChannel(gomock.Any(), "a").Return(channeladmin.Channel{}, channeladmin.ErrChannelNotFound)
+
+	rec := s.serve(s.handler.EditChannel, "channel_id", "a")
+
+	s.Equal(http.StatusNotFound, rec.Code)
 }

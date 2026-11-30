@@ -6,6 +6,9 @@ import (
 	"net/http"
 )
 
+// maxFormBytes limits the size of a channel form.
+const maxFormBytes = 64 << 10
+
 // Handler serves RodriTV Web: the page and the HTML fragments it asks for.
 type Handler struct {
 	service ChannelServiceGateway
@@ -96,6 +99,87 @@ func (h *Handler) PauseChannel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ChannelViewBuilder(channel).build().send(w, h.views, http.StatusOK)
+}
+
+// NewChannel responds the form to create a channel.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request.
+func (h *Handler) NewChannel(w http.ResponseWriter, r *http.Request) {
+	draft, err := h.service.NewChannelDraft(r.Context())
+	if err != nil {
+		viewErr := FromError(err)
+		viewErr.write(w, h.views)
+		return
+	}
+
+	ChannelFormViewBuilder(draft).build().send(w, h.views, http.StatusOK)
+}
+
+// EditChannel responds the form to edit a channel.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request, with the "channel_id" path value.
+func (h *Handler) EditChannel(w http.ResponseWriter, r *http.Request) {
+	channel, err := h.service.GetChannel(r.Context(), r.PathValue("channel_id"))
+	if err != nil {
+		viewErr := FromError(err)
+		viewErr.write(w, h.views)
+		return
+	}
+
+	ChannelFormViewBuilder(channel).build().send(w, h.views, http.StatusOK)
+}
+
+// CreateChannel saves a new channel. On failure only the error is responded,
+// so the form keeps what was typed.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request with the channel form.
+func (h *Handler) CreateChannel(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	if err := r.ParseForm(); err != nil {
+		viewErr := ViewErrBadForm()
+		viewErr.write(w, h.views)
+		return
+	}
+
+	if err := h.service.CreateChannel(r.Context(), ChannelRequest{form: r.PostForm}.ToChannel()); err != nil {
+		viewErr := FromError(err)
+		viewErr.write(w, h.views)
+		return
+	}
+
+	SavedView{}.send(w, h.views, http.StatusOK)
+}
+
+// UpdateChannel saves the changes of a channel. On failure only the error is
+// responded, so the form keeps what was typed.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request with the channel form and the "channel_id" path value.
+func (h *Handler) UpdateChannel(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	if err := r.ParseForm(); err != nil {
+		viewErr := ViewErrBadForm()
+		viewErr.write(w, h.views)
+		return
+	}
+
+	candidate := ChannelRequest{form: r.PostForm}.ToChannel()
+	candidate.ID = r.PathValue("channel_id")
+
+	if err := h.service.UpdateChannel(r.Context(), candidate); err != nil {
+		viewErr := FromError(err)
+		viewErr.write(w, h.views)
+		return
+	}
+
+	SavedView{}.send(w, h.views, http.StatusOK)
 }
 
 // ForbiddenOrigin responds to a request sent by another site.

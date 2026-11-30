@@ -41,6 +41,20 @@ func (m *MockChannelAPIGateway) EXPECT() *MockChannelAPIGatewayMockRecorder {
 	return m.recorder
 }
 
+// Create mocks base method.
+func (m *MockChannelAPIGateway) Create(ctx context.Context, candidate *channeladmin.Channel) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Create", ctx, candidate)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Create indicates an expected call of Create.
+func (mr *MockChannelAPIGatewayMockRecorder) Create(ctx, candidate any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockChannelAPIGateway)(nil).Create), ctx, candidate)
+}
+
 // Get mocks base method.
 func (m *MockChannelAPIGateway) Get(ctx context.Context, id string) (channeladmin.Channel, error) {
 	m.ctrl.T.Helper()

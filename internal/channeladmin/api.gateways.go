@@ -9,4 +9,8 @@ type ChannelServiceGateway interface {
 	ListChannels(ctx context.Context) ([]Channel, error)
 	ActivateChannel(ctx context.Context, id string) (Channel, error)
 	PauseChannel(ctx context.Context, id string) (Channel, error)
+	NewChannelDraft(ctx context.Context) (Channel, error)
+	GetChannel(ctx context.Context, id string) (Channel, error)
+	CreateChannel(ctx context.Context, candidate Channel) error
+	UpdateChannel(ctx context.Context, candidate Channel) error
 }

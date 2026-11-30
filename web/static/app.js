@@ -16,6 +16,51 @@
   document.addEventListener("htmx:sendError", unreachable);
   document.addEventListener("htmx:timeout", unreachable);
 
+  const maxSignals = 5;
+
+  // Field names carry the place of their signal, so they must stay consecutive.
+  const arrangeSignals = (form) => {
+    const signals = form.querySelectorAll(".signals .signal");
+    signals.forEach((signal, index) => {
+      signal.querySelector("[data-number]").textContent = index + 1;
+      signal.querySelectorAll("[name]").forEach((field) => {
+        field.name = field.name.replace(/^signals\.\d+\./, `signals.${index}.`);
+      });
+      signal.querySelector("[data-remove-signal]").hidden = signals.length === 1;
+    });
+    form.querySelector("[data-add-signal]").disabled = signals.length >= maxSignals;
+  };
+
+  const addSignal = (form) => {
+    const priorities = [...form.querySelectorAll(".signals [name$='.priority']")].map((field) => Number(field.value) || 0);
+    const signal = form.querySelector("template").content.firstElementChild.cloneNode(true);
+    signal.querySelector("[name$='.priority']").value = Math.max(0, ...priorities) + 1;
+    form.querySelector(".signals").append(signal);
+    arrangeSignals(form);
+    signal.querySelector("[name$='.url']").focus();
+  };
+
+  document.addEventListener("click", (event) => {
+    const form = event.target.closest(".channel-form");
+    if (!form) return;
+
+    if (event.target.closest("[data-add-signal]")) {
+      addSignal(form);
+    } else if (event.target.closest("[data-remove-signal]")) {
+      event.target.closest(".signal").remove();
+      arrangeSignals(form);
+    }
+  });
+
+  document.addEventListener("htmx:afterSettle", () => {
+    document.querySelectorAll(".channel-form").forEach(arrangeSignals);
+  });
+
+  // The alerts are at the top, which may be out of sight in a long form.
+  document.addEventListener("htmx:afterSwap", (event) => {
+    if (event.detail.target.id === "alerts") event.detail.target.scrollIntoView({ block: "nearest" });
+  });
+
   // A logo that does not load is hidden. Image errors do not bubble.
   document.addEventListener("error", (event) => {
     if (event.target instanceof HTMLImageElement) event.target.remove();
