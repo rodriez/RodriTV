@@ -1,0 +1,30 @@
+# INI-0001-TASK-0002: Eliminar y ordenar canales
+
+- **Iniciativa:** INI-0001
+- **Tipo:** funcionalidad
+- **Estado:** pendiente
+- **Colaborador:** Rodrigo Frias
+- **Asignada a:** nadie
+- **Rama:** INI-0001-TASK-0002
+- **Proyecto:** web
+- **Integrable sola:** sí
+- **Riesgo:** medio
+- **Tamaño:** M
+- **Presupuesto:** M 4 %
+- **Consumo real:**
+- **Iteraciones:** 0/3
+- **Forzada por el colaborador:** no
+
+## Qué y para qué
+El Administrador elimina canales y cambia su orden en la lista.
+
+## Criterios de aceptación
+- [ ] Eliminar pide confirmación y hace un borrado lógico (Replace con `DELETED`); el canal deja de verse (FEAT-0004).
+- [ ] Tras eliminar, las posiciones se reajustan sin hueco, con un Replace por canal que cambia, en orden ascendente (FEAT-0004).
+- [ ] Con botones subir y bajar se cambia el orden, sin posiciones repetidas (FEAT-0005).
+- [ ] Si un reemplazo falla a la mitad, se muestra el error y volver a ordenar deja las posiciones consecutivas y sin repetir.
+- [ ] Ningún dato del canal se pierde al reemplazarlo.
+- [ ] Las pantallas se usan bien en celular y en laptop, sin desplazamiento horizontal.
+
+## Dependencias
+- INI-0001-TASK-0000
