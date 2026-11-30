@@ -11,7 +11,7 @@
 - **Riesgo:** bajo
 - **Tamaño:** S
 - **Presupuesto:** S 2 %
-- **Consumo real:** 12 % semanal al empezar (aproximado) → sin dato al cerrar
+- **Consumo real:** 12 % semanal al empezar (aproximado) → 12 % al cerrar = 0 % (aproximado)
 - **Iteraciones:** 0/3
 - **Forzada por el colaborador:** no
 
