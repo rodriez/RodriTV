@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/rodriez/RodriTV/internal/channeladmin"
+	"github.com/rodriez/RodriTV/web"
 )
 
 // apiTimeout limits each request to RodriTV API.
@@ -17,5 +18,5 @@ const apiTimeout = 10 * time.Second
 func initChannelHandler(conf *Config) {
 	apiClient = channeladmin.NewAPIClient(conf.APIURL, &http.Client{Timeout: apiTimeout})
 	channelService = channeladmin.NewService(&apiClient)
-	channelHandler = channeladmin.NewHandler(&channelService)
+	channelHandler = channeladmin.NewHandler(&channelService, web.Files)
 }

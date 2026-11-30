@@ -3,7 +3,6 @@ package main
 import (
 	"net/http"
 
-	"github.com/rodriez/RodriTV/internal/channeladmin"
 	"github.com/rodriez/RodriTV/internal/health"
 )
 
@@ -28,11 +27,12 @@ func initRoutes() {
 //
 // Parameters:
 //   - next: handler that serves the request.
+//   - deny: handler that responds a rejected request.
 //
 // Returns the protected handler.
-func secure(next http.Handler) http.Handler {
+func secure(next http.Handler, deny http.HandlerFunc) http.Handler {
 	protection := http.NewCrossOriginProtection()
-	protection.SetDenyHandler(http.HandlerFunc(channeladmin.ForbiddenOrigin))
+	protection.SetDenyHandler(deny)
 	protected := protection.Handler(next)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

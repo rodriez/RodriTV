@@ -12,7 +12,7 @@
 - **Tamaño:** M
 - **Presupuesto:** M 4 %
 - **Consumo real:** sin dato
-- **Iteraciones:** 1/3
+- **Iteraciones:** 2/3
 - **Forzada por el colaborador:** no
 
 ## Qué y para qué

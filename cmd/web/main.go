@@ -22,5 +22,5 @@ func main() {
 
 	fmt.Println("Initializing RodriTV web server...")
 
-	log.Fatal(http.ListenAndServe(":9292", secure(http.DefaultServeMux)))
+	log.Fatal(http.ListenAndServe(":9292", secure(http.DefaultServeMux, channelHandler.ForbiddenOrigin)))
 }

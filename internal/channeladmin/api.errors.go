@@ -2,6 +2,7 @@ package channeladmin
 
 import (
 	"errors"
+	"html/template"
 	"net/http"
 )
 
@@ -16,11 +17,11 @@ type ViewError struct {
 
 // write writes the error as an HTML fragment, telling HTMX to show it in the
 // alerts area instead of replacing the element that made the request.
-// It receives w, the http.ResponseWriter to write to.
-func (viewErr *ViewError) write(w http.ResponseWriter) {
+// It receives w, the http.ResponseWriter to write to, and views, the templates.
+func (viewErr *ViewError) write(w http.ResponseWriter, views *template.Template) {
 	w.Header().Set("HX-Retarget", alertsTarget)
 	w.Header().Set("HX-Reswap", "innerHTML")
-	sendHTML(w, viewErr.Status, "alert", viewErr)
+	sendHTML(w, views, viewErr.Status, "alert", viewErr)
 }
 
 // FromError converts a domain error into an ViewError.
@@ -37,14 +38,4 @@ func FromError(err error) ViewError {
 	}
 
 	return ViewError{Status: http.StatusInternalServerError, Message: "Ocurrió un error inesperado."}
-}
-
-// ForbiddenOrigin responds to a request sent by another site.
-//
-// Parameters:
-//   - w: response writer.
-//   - r: rejected request.
-func ForbiddenOrigin(w http.ResponseWriter, r *http.Request) {
-	viewErr := ViewError{Status: http.StatusForbidden, Message: "Petición rechazada: viene de otro origen."}
-	viewErr.write(w)
 }

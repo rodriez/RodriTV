@@ -22,7 +22,8 @@ func (s *SecureTestSuite) SetupTest() {
 }
 
 func (s *SecureTestSuite) post(headers map[string]string) *httptest.ResponseRecorder {
-	handler := secure(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { s.reached = true }))
+	handler := secure(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { s.reached = true }),
+		func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusForbidden) })
 	req := httptest.NewRequest(http.MethodPost, "http://192.168.0.10:9292/channels/a/pause", nil)
 	for name, value := range headers {
 		req.Header.Set(name, value)

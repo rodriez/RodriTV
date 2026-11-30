@@ -2,16 +2,10 @@ package channeladmin
 
 import (
 	"bytes"
-	"embed"
 	"html/template"
 	"log/slog"
 	"net/http"
 )
-
-//go:embed templates
-var templateFiles embed.FS
-
-var views = template.Must(template.ParseFS(templateFiles, "templates/*.html"))
 
 // ChannelView is a channel as shown on screen. It leaves the signals out, since
 // their URLs carry credentials.
@@ -24,10 +18,10 @@ type ChannelView struct {
 }
 
 // send writes the HTML fragment of the channel.
-// It receives w, the http.ResponseWriter to write to, and status, the HTTP
-// status code to send.
-func (view ChannelView) send(w http.ResponseWriter, status int) {
-	sendHTML(w, status, "channel", view)
+// It receives w, the http.ResponseWriter to write to, views, the templates, and
+// status, the HTTP status code to send.
+func (view ChannelView) send(w http.ResponseWriter, views *template.Template, status int) {
+	sendHTML(w, views, status, "channel", view)
 }
 
 // ChannelViewBuilder converts a domain Channel into its view.
@@ -49,10 +43,10 @@ func (builder ChannelViewBuilder) build() ChannelView {
 type ChannelListView []ChannelView
 
 // send writes the HTML fragment of the list.
-// It receives w, the http.ResponseWriter to write to, and status, the HTTP
-// status code to send.
-func (view ChannelListView) send(w http.ResponseWriter, status int) {
-	sendHTML(w, status, "channel-list", view)
+// It receives w, the http.ResponseWriter to write to, views, the templates, and
+// status, the HTTP status code to send.
+func (view ChannelListView) send(w http.ResponseWriter, views *template.Template, status int) {
+	sendHTML(w, views, status, "channel-list", view)
 }
 
 // ChannelListViewBuilder converts domain channels into the list view.
@@ -74,10 +68,11 @@ func (builder ChannelListViewBuilder) build() ChannelListView {
 //
 // Parameters:
 //   - w: response writer.
+//   - views: parsed templates.
 //   - status: HTTP status code.
 //   - name: template to render.
 //   - data: values of the template.
-func sendHTML(w http.ResponseWriter, status int, name string, data any) {
+func sendHTML(w http.ResponseWriter, views *template.Template, status int, name string, data any) {
 	var body bytes.Buffer
 	if err := views.ExecuteTemplate(&body, name, data); err != nil {
 		slog.Error("error rendering the view", "view", name, "error", err)

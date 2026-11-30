@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/rodriez/RodriTV/internal/channeladmin"
+	"github.com/rodriez/RodriTV/web"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 )
@@ -22,7 +23,7 @@ func TestHandler(t *testing.T) {
 
 func (s *HandlerTestSuite) SetupTest() {
 	s.service = NewMockChannelServiceGateway(gomock.NewController(s.T()))
-	s.handler = channeladmin.NewHandler(s.service)
+	s.handler = channeladmin.NewHandler(s.service, web.Files)
 }
 
 func (s *HandlerTestSuite) serve(handle http.HandlerFunc, values ...string) *httptest.ResponseRecorder {
@@ -142,4 +143,11 @@ func (s *HandlerTestSuite) TestGetAssetWithUnknownFile() {
 	rec := s.serve(s.handler.GetAsset, "file", "missing.js")
 
 	s.Equal(http.StatusNotFound, rec.Code)
+}
+
+func (s *HandlerTestSuite) TestForbiddenOrigin() {
+	rec := s.serve(s.handler.ForbiddenOrigin)
+
+	s.Equal(http.StatusForbidden, rec.Code)
+	s.Contains(rec.Body.String(), "otro origen")
 }

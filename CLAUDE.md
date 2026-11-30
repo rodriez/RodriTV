@@ -13,6 +13,7 @@ Product documentation is in Spanish: `docs/main.md` (overview, components, gloss
 This is a monorepo that follows [golang-standards/project-layout](https://github.com/golang-standards/project-layout).
 
 - `cmd/<executable>/`: one folder per executable. All its initialization happens there: objects, external connections, servers, etc.
+- `web/`: static files (`static/`) and server-side templates (`template/`) of RodriTV Web. `files.go` embeds them and `cmd/web` injects them into the handler. Never put such assets under `internal/`.
 - `build/<executable>/Dockerfile`: one Dockerfile per executable. The build context is the repository root.
 - `internal/<module>/`: one folder per module, and each module corresponds to a concept of the product domain. Modules apply clean architecture and hexagonal (ports and adapters) patterns.
 - `scripts/`: database definitions (`scripts/db/`) and install/uninstall scripts.
@@ -78,7 +79,7 @@ Things that span several files:
 
 `internal/broadcast` is Core's module that relays channels (`/channels/{id}/index.m3u8` and its segments), one relay per channel, started on demand and stopped after an idle hour. How video is obtained is behind the `ExtractorGateway` port: the domain takes for each signal the first extractor that `Supports` it, fails over by priority when `Extract` returns (30 s wait once all fail), and the `Timeline` deduplicates, buffers and numbers whatever it delivers. `HLSExtractor` is the only implementation (signals without `needBrowser`); register new ones in `cmd/core`. Source URLs carry credentials: never log them.
 
-`internal/channeladmin` is the module of RodriTV Web, a Go BFF run by `cmd/web`, with the same layers. It reads and replaces channels through the API over HTTP and answers HTML fragments (`templates/`) to HTMX; `static/` holds the single page, vanilla JavaScript, CSS and a vendored htmx 2.0.8, all embedded in the binary. Changing a status replaces the whole channel, so every attribute must travel in `ChannelRecord`. Errors are HTML fragments retargeted to `#alerts`. There is no authentication: `cmd/web` rejects cross-origin changes and sets a CSP that forbids inline scripts and styles. Screens must work on phone and laptop, and signal URLs are never logged.
+`internal/channeladmin` is the module of RodriTV Web, a Go BFF run by `cmd/web`, with the same layers. It reads and replaces channels through the API over HTTP and answers HTML fragments (`web/template/`) to HTMX; `web/static/` holds the single page, vanilla JavaScript, CSS and a vendored htmx 2.0.8, all embedded in the binary. Since the `web/` folder takes that name, build the executable with `go build -o <path> ./cmd/web`. Changing a status replaces the whole channel, so every attribute must travel in `ChannelRecord`. Errors are HTML fragments retargeted to `#alerts`. There is no authentication: `cmd/web` rejects cross-origin changes and sets a CSP that forbids inline scripts and styles. Screens must work on phone and laptop, and signal URLs are never logged.
 
 ## Generated code
 
