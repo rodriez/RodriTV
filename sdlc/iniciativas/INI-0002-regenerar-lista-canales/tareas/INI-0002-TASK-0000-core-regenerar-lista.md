@@ -2,7 +2,7 @@
 
 - **Iniciativa:** INI-0002
 - **Tipo:** funcionalidad
-- **Estado:** en revisión
+- **Estado:** terminada
 - **Colaborador:** Rodrigo Frias
 - **Asignada a:** agente Claude Sonnet 5.5
 - **Rama:** INI-0002-TASK-0000
@@ -11,7 +11,7 @@
 - **Riesgo:** medio
 - **Tamaño:** S
 - **Presupuesto:** S 2 %
-- **Consumo real:** sin dato
+- **Consumo real:** sin dato al empezar → 12 % semanal al cerrar = sin dato
 - **Iteraciones:** 0/3
 - **Forzada por el colaborador:** no
 
