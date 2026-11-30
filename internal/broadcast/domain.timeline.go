@@ -92,6 +92,18 @@ func (tl *Timeline) Ingest(batch []Candidate, initial bool) {
 	tl.updated = make(chan struct{})
 }
 
+// ForgetSource prepares the timeline for another signal, whose segments may be
+// identified like those of the previous one: nothing is considered seen and a
+// discontinuity is marked.
+func (tl *Timeline) ForgetSource() {
+	tl.mu.Lock()
+	defer tl.mu.Unlock()
+
+	clear(tl.seen)
+	tl.seenOrder = nil
+	tl.pendingDisc = tl.nextSeq > 0
+}
+
 // HasSeen reports whether any of the keys was already ingested.
 //
 // Parameters:

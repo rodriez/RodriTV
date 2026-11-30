@@ -41,7 +41,7 @@ func DefaultHLSTiming() HLSTiming {
 		SegmentRetryDelay: 500 * time.Millisecond,
 		BackoffMin:        time.Second,
 		BackoffMax:        5 * time.Second,
-		MaxFailedSessions: 5,
+		MaxFailedSessions: 3,
 	}
 }
 

@@ -172,3 +172,38 @@ func (s *HLSExtractorTestSuite) TestSupportsOnlySignalsWithoutBrowser() {
 	s.True(s.extractor.Supports(broadcast.Signal{}))
 	s.False(s.extractor.Supports(broadcast.Signal{NeedBrowser: true}))
 }
+
+// twoSources is a channel whose two signals are fake origins.
+type twoSources []broadcast.Signal
+
+func (signals twoSources) Signals(string) ([]broadcast.Signal, error) {
+	return signals, nil
+}
+
+func (s *HLSExtractorTestSuite) TestBroadcastSwitchesToTheSecondSourceWhenTheFirstIsCut() {
+	backup := &fakeOrigin{started: s.origin.started, lifetime: time.Hour}
+	backupServer := httptest.NewServer(backup)
+	defer backupServer.Close()
+	source := twoSources{
+		{URL: s.server.URL + "/live", Priority: 1},
+		{URL: backupServer.URL + "/live", Priority: 2},
+	}
+	extractor := s.extractor // the broadcast may outlive this test
+	service := broadcast.NewService(source, broadcast.Timing{IdleTimeout: time.Hour, ReadyMargin: time.Second, RetryDelay: time.Second}, &extractor)
+	defer service.StopIdle(time.Now().Add(2 * time.Hour))
+	_, err := service.Window(context.Background(), "a")
+	s.Require().NoError(err)
+
+	s.origin.mu.Lock()
+	s.origin.down = true
+	s.origin.mu.Unlock()
+
+	s.Eventually(func() bool {
+		window, err := service.Window(context.Background(), "a")
+		if err != nil || backup.resolutions() == 0 {
+			return false
+		}
+		last := window.Segments[len(window.Segments)-1]
+		return last.CumDiscontinuities == 1
+	}, 3*time.Second, 20*time.Millisecond)
+}

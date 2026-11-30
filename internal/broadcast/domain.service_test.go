@@ -142,3 +142,86 @@ func (s *ServiceTestSuite) TestWindowWithoutVideoInTime() {
 
 	s.ErrorIs(err, broadcast.ErrNotReady)
 }
+
+// givenSignals registers a channel with three signals, listed out of order,
+// and records which one each extraction uses.
+func (s *ServiceTestSuite) givenSignals(attempts chan<- string, behave func(url string, attempt int) bool) {
+	s.source.EXPECT().Signals("a").Return([]broadcast.Signal{
+		{URL: "third", Priority: 3},
+		{URL: "first", Priority: 1},
+		{URL: "second", Priority: 2},
+	}, nil).AnyTimes()
+	s.extractor.EXPECT().Supports(gomock.Any()).Return(true).AnyTimes()
+
+	count := 0
+	s.extractor.EXPECT().Extract(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(ctx context.Context, signal broadcast.Signal, sink broadcast.SegmentSinkGateway) error {
+			count++
+			attempt := count
+			attempts <- signal.URL
+			if behave(signal.URL, attempt) {
+				return deliverOneSegment(ctx, signal, sink)
+			}
+			return broadcast.ErrSignalLost
+		}).AnyTimes()
+}
+
+func (s *ServiceTestSuite) next(attempts <-chan string) string {
+	select {
+	case url := <-attempts:
+		return url
+	case <-time.After(time.Second):
+		return "none"
+	}
+}
+
+func (s *ServiceTestSuite) TestFailoverFollowsPriorityAndKeepsTheWorkingSignal() {
+	attempts := make(chan string, 10)
+	s.givenSignals(attempts, func(url string, _ int) bool { return url == "second" })
+
+	_, err := s.service.Window(context.Background(), "a")
+
+	s.NoError(err)
+	s.Equal("first", s.next(attempts))
+	s.Equal("second", s.next(attempts))
+	select {
+	case url := <-attempts:
+		s.Fail("left a working signal for " + url)
+	case <-time.After(50 * time.Millisecond):
+	}
+}
+
+func (s *ServiceTestSuite) TestFailoverGoesBackToTheFirstAfterTheLast() {
+	attempts := make(chan string, 100)
+	s.givenSignals(attempts, func(url string, attempt int) bool {
+		if attempt == 3 { // third delivers and then is lost
+			return false
+		}
+		return attempt == 4
+	})
+
+	_, err := s.service.Window(context.Background(), "a")
+
+	s.NoError(err)
+	s.Equal("first", s.next(attempts))
+	s.Equal("second", s.next(attempts))
+	s.Equal("third", s.next(attempts))
+	s.Equal("first", s.next(attempts))
+}
+
+func (s *ServiceTestSuite) TestWaitsWhenEverySignalFailsAndStartsOver() {
+	timing := broadcast.Timing{IdleTimeout: time.Hour, ReadyMargin: time.Second, RetryDelay: 200 * time.Millisecond}
+	s.service = broadcast.NewService(s.source, timing, s.extractor)
+	attempts := make(chan string, 10)
+	s.givenSignals(attempts, func(_ string, attempt int) bool { return attempt == 4 })
+	started := time.Now()
+
+	_, err := s.service.Window(context.Background(), "a")
+
+	s.NoError(err)
+	s.GreaterOrEqual(time.Since(started), 200*time.Millisecond)
+	s.Equal("first", s.next(attempts))
+	s.Equal("second", s.next(attempts))
+	s.Equal("third", s.next(attempts))
+	s.Equal("first", s.next(attempts))
+}

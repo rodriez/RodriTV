@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 RodriTV is a TV channel aggregator: it ingests feeds from various sources and is meant to broadcast them as a unified IPTV playlist. So far there is the channel CRUD API and the first part of RodriTV Core, which publishes the `.m3u` list (Go 1.27, PostgreSQL via pgx, standard library `net/http` routing).
 
-Product documentation is in Spanish: `docs/main.md` (overview, components, glossary) and `docs/manual.md` (expected behavior, with stable `FEAT-XXXX` identifiers). It describes the target product, so parts of it are not implemented yet: RodriTV Web does not exist, RodriTV Core does not switch between signals yet (FEAT-0012), and the API does not yet purge `DELETED` channels on startup (FEAT-0004).
+Product documentation is in Spanish: `docs/main.md` (overview, components, glossary) and `docs/manual.md` (expected behavior, with stable `FEAT-XXXX` identifiers). It describes the target product, so parts of it are not implemented yet: RodriTV Web does not exist, and the API does not yet purge `DELETED` channels on startup (FEAT-0004).
 
 ## Repository structure and design principles
 
@@ -75,7 +75,7 @@ Things that span several files:
 
 `internal/channellist` is Core's module for the published list, with the same layers. It reads the channels from the API over HTTP (it does not import `tvchannels` or touch the database) at startup, in the background, with up to 5 attempts 5 minutes apart. `/channels.m3u` answers 404 until one succeeds, and until Core restarts if all fail.
 
-`internal/broadcast` is Core's module that relays channels (`/channels/{id}/index.m3u8` and its segments), one relay per channel, started on demand and stopped after an idle hour. How video is obtained is behind the `ExtractorGateway` port: the domain picks the first extractor that `Supports` the signal, and the `Timeline` deduplicates, buffers and numbers whatever it delivers. `HLSExtractor` is the only implementation (signals without `needBrowser`); register new ones in `cmd/core`. Source URLs carry credentials: never log them.
+`internal/broadcast` is Core's module that relays channels (`/channels/{id}/index.m3u8` and its segments), one relay per channel, started on demand and stopped after an idle hour. How video is obtained is behind the `ExtractorGateway` port: the domain takes for each signal the first extractor that `Supports` it, fails over by priority when `Extract` returns (30 s wait once all fail), and the `Timeline` deduplicates, buffers and numbers whatever it delivers. `HLSExtractor` is the only implementation (signals without `needBrowser`); register new ones in `cmd/core`. Source URLs carry credentials: never log them.
 
 ## Generated code
 

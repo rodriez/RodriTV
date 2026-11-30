@@ -2,7 +2,7 @@
 
 - **Iniciativa:** BAU
 - **Tipo:** ajuste
-- **Estado:** en revisión
+- **Estado:** terminada
 - **Colaborador:** Rodrigo Frias
 - **Asignada a:** agente Claude Sonnet 5.5
 - **Rama:** BAU-TASK-0002
@@ -19,12 +19,12 @@
 Que Core consiga la lista aunque la API no esté lista cuando arranca, por ejemplo al reiniciar la máquina, donde `depends_on` no se aplica. Complementa a INI-0000-TASK-0003.
 
 ## Criterios de aceptación
-- [ ] Core intenta cargar los canales hasta 5 veces en total, con 5 minutos entre intentos.
-- [ ] Los intentos no demoran el arranque: mientras no haya lista, `/channels.m3u` responde 404.
-- [ ] Al cargar con éxito deja de intentar; no es una regeneración de la lista (FEAT-0017).
-- [ ] Si fallan los 5 intentos, Core queda sin lista hasta reiniciarlo.
-- [ ] La carga en segundo plano es segura frente a consultas simultáneas (`go test -race`).
-- [ ] `docs/manual.md` (FEAT-0009) describe los reintentos en lugar de "Core no reintenta".
+- [x] Core intenta cargar los canales hasta 5 veces en total, con 5 minutos entre intentos.
+- [x] Los intentos no demoran el arranque: mientras no haya lista, `/channels.m3u` responde 404.
+- [x] Al cargar con éxito deja de intentar; no es una regeneración de la lista (FEAT-0017).
+- [x] Si fallan los 5 intentos, Core queda sin lista hasta reiniciarlo.
+- [x] La carga en segundo plano es segura frente a consultas simultáneas (`go test -race`).
+- [x] `docs/manual.md` (FEAT-0009) describe los reintentos en lugar de "Core no reintenta".
 
 Reemplaza el criterio "Core no reintenta" de INI-0000-TASK-0000.
 
