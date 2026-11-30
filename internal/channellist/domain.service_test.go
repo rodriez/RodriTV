@@ -2,6 +2,8 @@ package channellist_test
 
 import (
 	"context"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -142,4 +144,29 @@ func (s *ServiceTestSuite) TestLoadWithRetryCanceledWhileWaiting() {
 	err := s.service.LoadWithRetry(ctx, 5, time.Hour)
 
 	s.ErrorIs(err, context.Canceled)
+}
+
+func (s *ServiceTestSuite) TestLoadWithAnotherLoadRunning() {
+	var running, overlapped atomic.Int32
+	s.source.EXPECT().ListChannels(gomock.Any()).DoAndReturn(func(context.Context) ([]channellist.Channel, error) {
+		if running.Add(1) > 1 {
+			overlapped.Add(1)
+		}
+		time.Sleep(10 * time.Millisecond)
+		return []channellist.Channel{}, nil
+	}).Times(5)
+	s.store.EXPECT().Save(gomock.Any()).DoAndReturn(func([]channellist.Channel) error {
+		running.Add(-1)
+		return nil
+	}).Times(5)
+
+	var wg sync.WaitGroup
+	for range 5 {
+		wg.Go(func() {
+			s.NoError(s.service.Load(context.Background()))
+		})
+	}
+	wg.Wait()
+
+	s.Zero(overlapped.Load())
 }

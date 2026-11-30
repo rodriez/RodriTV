@@ -1,6 +1,7 @@
 package channellist
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -21,6 +22,20 @@ func (resp M3UResponse) send(w http.ResponseWriter, status int) {
 	w.Header().Add("Cache-Control", "no-cache")
 	w.WriteHeader(status)
 	_, _ = w.Write([]byte(resp))
+}
+
+// ReloadResponse tells whether a reload replaced the list.
+type ReloadResponse struct {
+	Updated bool `json:"updated"`
+}
+
+// send writes the result of a reload in JSON format.
+// It receives w, the http.ResponseWriter to write to, and status,
+// the HTTP status code to send.
+func (resp ReloadResponse) send(w http.ResponseWriter, status int) {
+	w.Header().Add("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(resp)
 }
 
 // M3UResponseBuilder builds a M3UResponse from the channels.

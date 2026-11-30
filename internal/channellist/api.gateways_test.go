@@ -10,6 +10,7 @@
 package channellist_test
 
 import (
+	context "context"
 	reflect "reflect"
 
 	channellist "github.com/rodriez/RodriTV/internal/channellist"
@@ -53,4 +54,18 @@ func (m *MockChannelListServiceGateway) ListChannels() ([]channellist.Channel, e
 func (mr *MockChannelListServiceGatewayMockRecorder) ListChannels() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListChannels", reflect.TypeOf((*MockChannelListServiceGateway)(nil).ListChannels))
+}
+
+// Load mocks base method.
+func (m *MockChannelListServiceGateway) Load(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Load", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Load indicates an expected call of Load.
+func (mr *MockChannelListServiceGatewayMockRecorder) Load(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Load", reflect.TypeOf((*MockChannelListServiceGateway)(nil).Load), ctx)
 }

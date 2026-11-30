@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"slices"
+	"sync"
 	"time"
 )
 
@@ -13,6 +14,9 @@ import (
 type Service struct {
 	source ChannelSourceGateway
 	store  ChannelStoreGateway
+	// loading lets one load run at a time, so an older read never replaces a
+	// newer one.
+	loading sync.Mutex
 }
 
 // NewService creates a Service.
@@ -30,7 +34,8 @@ func NewService(source ChannelSourceGateway, store ChannelStoreGateway) Service 
 }
 
 // Load reads the channels from the source and stores the list with the active
-// ones, ordered by list position.
+// ones, ordered by list position. A call made while another load is running
+// waits for it to finish.
 //
 // Parameters:
 //   - ctx: context of the load.
@@ -38,6 +43,9 @@ func NewService(source ChannelSourceGateway, store ChannelStoreGateway) Service 
 // Returns the source error if the channels cannot be read, or the store error
 // if the list cannot be saved. In both cases the stored list is kept.
 func (srv *Service) Load(ctx context.Context) error {
+	srv.loading.Lock()
+	defer srv.loading.Unlock()
+
 	registered, err := srv.source.ListChannels(ctx)
 	if err != nil {
 		return err

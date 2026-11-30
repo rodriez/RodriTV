@@ -1,6 +1,9 @@
 package channellist
 
-import "net/http"
+import (
+	"log/slog"
+	"net/http"
+)
 
 // Handler serves the channel list.
 type Handler struct {
@@ -33,4 +36,20 @@ func (h *Handler) GetList(w http.ResponseWriter, r *http.Request) {
 	}
 
 	M3UResponseBuilder{Host: r.Host, Channels: channels}.build().send(w, http.StatusOK)
+}
+
+// Reload replaces the list with the current channels. A failed reload is not an
+// error for the client: the previous list is kept and the response says it was
+// not updated.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request.
+func (h *Handler) Reload(w http.ResponseWriter, r *http.Request) {
+	err := h.service.Load(r.Context())
+	if err != nil {
+		slog.Warn("channel list not reloaded", "error", err)
+	}
+
+	ReloadResponse{Updated: err == nil}.send(w, http.StatusOK)
 }
