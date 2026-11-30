@@ -15,8 +15,11 @@
   <span class="name">{{.Name}}</span>
   <span class="status {{if .Active}}active{{else}}paused{{end}}">{{if .Active}}Activo{{else}}Pausado{{end}}</span>
   <span class="actions">
+    <button type="button" data-up title="Subir" aria-label="Subir" hx-post="/channels/{{.ID}}/up" hx-target="#channels" hx-sync="#channels:drop" hx-disabled-elt="this">↑</button>
+    <button type="button" data-down title="Bajar" aria-label="Bajar" hx-post="/channels/{{.ID}}/down" hx-target="#channels" hx-sync="#channels:drop" hx-disabled-elt="this">↓</button>
     <button type="button" hx-get="/channels/{{.ID}}/edit" hx-target="#channels">Editar</button>
     <button type="button" hx-post="/channels/{{.ID}}/{{if .Active}}pause{{else}}activate{{end}}" hx-target="closest li" hx-swap="outerHTML" hx-disabled-elt="this">{{if .Active}}Pausar{{else}}Activar{{end}}</button>
+    <button type="button" hx-post="/channels/{{.ID}}/delete" hx-confirm="¿Eliminar el canal «{{.Name}}»? No se puede recuperar." hx-target="#channels" hx-sync="#channels:drop" hx-disabled-elt="this">Eliminar</button>
   </span>
 </li>
 {{end}}

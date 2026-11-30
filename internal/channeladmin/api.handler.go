@@ -1,6 +1,7 @@
 package channeladmin
 
 import (
+	"context"
 	"html/template"
 	"io/fs"
 	"net/http"
@@ -8,6 +9,9 @@ import (
 
 // maxFormBytes limits the size of a channel form.
 const maxFormBytes = 64 << 10
+
+// listChangedEvent makes the page reload the list.
+const listChangedEvent = "channels-changed"
 
 // Handler serves RodriTV Web: the page and the HTML fragments it asks for.
 type Handler struct {
@@ -180,6 +184,52 @@ func (h *Handler) UpdateChannel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	SavedView{}.send(w, h.views, http.StatusOK)
+}
+
+// DeleteChannel deletes a channel and responds the new list.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request, with the "channel_id" path value.
+func (h *Handler) DeleteChannel(w http.ResponseWriter, r *http.Request) {
+	h.reorder(w, r, h.service.DeleteChannel)
+}
+
+// MoveChannelUp moves a channel up and responds the new list.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request, with the "channel_id" path value.
+func (h *Handler) MoveChannelUp(w http.ResponseWriter, r *http.Request) {
+	h.reorder(w, r, h.service.MoveChannelUp)
+}
+
+// MoveChannelDown moves a channel down and responds the new list.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request, with the "channel_id" path value.
+func (h *Handler) MoveChannelDown(w http.ResponseWriter, r *http.Request) {
+	h.reorder(w, r, h.service.MoveChannelDown)
+}
+
+// reorder runs a change that may affect several channels and responds the whole
+// list. A failure can leave it half done, so the page is also told to reload the
+// list once the error is shown.
+//
+// Parameters:
+//   - w: response writer.
+//   - r: request, with the "channel_id" path value.
+//   - change: use case to run.
+func (h *Handler) reorder(w http.ResponseWriter, r *http.Request, change func(context.Context, string) error) {
+	if err := change(r.Context(), r.PathValue("channel_id")); err != nil {
+		w.Header().Set("HX-Trigger-After-Settle", listChangedEvent)
+		viewErr := FromError(err)
+		viewErr.write(w, h.views)
+		return
+	}
+
+	h.ListChannels(w, r)
 }
 
 // ForbiddenOrigin responds to a request sent by another site.

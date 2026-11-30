@@ -3,8 +3,11 @@
 (function () {
   const alerts = () => document.getElementById("alerts");
 
-  // A new request makes the previous error obsolete.
-  document.addEventListener("htmx:beforeRequest", () => alerts().replaceChildren());
+  // A new request makes the previous error obsolete, except when the list
+  // reloads by itself: after a failed change, the error must stay.
+  document.addEventListener("htmx:beforeRequest", (event) => {
+    if (event.detail.elt.id !== "channels") alerts().replaceChildren();
+  });
 
   // The server could not be reached, so there is no response to show.
   const unreachable = () => {

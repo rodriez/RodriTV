@@ -240,3 +240,83 @@ func (s *ServiceTestSuite) TestNewChannelDraftTakesNextPosition() {
 	s.Equal(3, draft.ListPosition)
 	s.Equal([]channeladmin.Signal{{Priority: 1}}, draft.Signals)
 }
+
+func (s *ServiceTestSuite) channelAt(id string, position int) channeladmin.Channel {
+	channel := s.existingChannel(channeladmin.ChannelStatusActive)
+	channel.ID, channel.ListPosition = id, position
+
+	return channel
+}
+
+func (s *ServiceTestSuite) expectList(channels ...channeladmin.Channel) {
+	s.api.EXPECT().List(gomock.Any()).Return(channels, nil)
+}
+
+func (s *ServiceTestSuite) expectReplace(channel channeladmin.Channel, err error) *gomock.Call {
+	return s.api.EXPECT().Replace(gomock.Any(), &channel).Return(err)
+}
+
+func (s *ServiceTestSuite) TestDeleteChannelSuccessfully() {
+	s.expectList(s.channelAt("a", 1), s.channelAt("b", 2), s.channelAt("c", 3), s.channelAt("d", 4))
+	deleted := s.channelAt("b", 2)
+	deleted.Status = channeladmin.ChannelStatusDeleted
+	gomock.InOrder(
+		s.expectReplace(deleted, nil),
+		s.expectReplace(s.channelAt("c", 2), nil),
+		s.expectReplace(s.channelAt("d", 3), nil),
+	)
+
+	s.NoError(s.service.DeleteChannel(context.Background(), "b"))
+}
+
+func (s *ServiceTestSuite) TestDeleteChannelWithMissingChannel() {
+	s.expectList(s.channelAt("a", 1))
+
+	err := s.service.DeleteChannel(context.Background(), "b")
+
+	s.ErrorIs(err, channeladmin.ErrChannelNotFound)
+}
+
+func (s *ServiceTestSuite) TestDeleteChannelWithDeletionFailure() {
+	s.expectList(s.channelAt("a", 1), s.channelAt("b", 2))
+	s.api.EXPECT().Replace(gomock.Any(), gomock.Any()).Return(channeladmin.ErrAPIUnavailable)
+
+	err := s.service.DeleteChannel(context.Background(), "a")
+
+	s.ErrorIs(err, channeladmin.ErrAPIUnavailable)
+}
+
+func (s *ServiceTestSuite) TestMoveChannelUpSuccessfully() {
+	s.expectList(s.channelAt("a", 1), s.channelAt("b", 2), s.channelAt("c", 3))
+	gomock.InOrder(
+		s.expectReplace(s.channelAt("b", 1), nil),
+		s.expectReplace(s.channelAt("a", 2), nil),
+	)
+
+	s.NoError(s.service.MoveChannelUp(context.Background(), "b"))
+}
+
+func (s *ServiceTestSuite) TestMoveChannelDownRepairsGapsAndRepeated() {
+	s.expectList(s.channelAt("a", 2), s.channelAt("b", 2), s.channelAt("c", 7))
+	gomock.InOrder(
+		s.expectReplace(s.channelAt("b", 1), nil),
+		s.expectReplace(s.channelAt("c", 3), nil),
+	)
+
+	s.NoError(s.service.MoveChannelDown(context.Background(), "a"))
+}
+
+func (s *ServiceTestSuite) TestMoveChannelUpAtTheTop() {
+	s.expectList(s.channelAt("a", 1), s.channelAt("b", 2))
+
+	s.NoError(s.service.MoveChannelUp(context.Background(), "a"))
+}
+
+func (s *ServiceTestSuite) TestMoveChannelStopsAtTheFirstFailure() {
+	s.expectList(s.channelAt("a", 1), s.channelAt("b", 2))
+	s.expectReplace(s.channelAt("b", 1), channeladmin.ErrAPIUnavailable)
+
+	err := s.service.MoveChannelUp(context.Background(), "b")
+
+	s.ErrorIs(err, channeladmin.ErrAPIUnavailable)
+}

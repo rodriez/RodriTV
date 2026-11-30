@@ -7,7 +7,7 @@
 * { box-sizing: border-box; }
 
 body {
-  max-width: 48rem;
+  max-width: 56rem;
   margin: 0 auto;
   padding: 0 1rem 2rem;
 }
@@ -68,7 +68,10 @@ button {
 .status.active { color: light-dark(#176b2c, #6fd388); }
 .status.paused { opacity: .7; }
 .channel .actions { grid-area: action; justify-self: end; }
-.actions { display: flex; gap: .5rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; }
+.channel .actions button { min-width: 2.75rem; padding: 0 .3rem; }
+/* The ends of the list cannot move further */
+.channel:first-child [data-up], .channel:last-child [data-down] { visibility: hidden; }
 
 .channel-form, .signals, .signal { display: grid; gap: .75rem; }
 .channel-form { grid-template-columns: minmax(0, 1fr); }
@@ -85,7 +88,7 @@ button {
 /* Laptop: each channel is a row */
 @media (min-width: 40rem) {
   .channel {
-    grid-template-columns: auto 3rem minmax(0, 1fr) 6rem auto;
+    grid-template-columns: auto 3rem minmax(0, 1fr) 5rem auto;
     grid-template-areas: "position logo name status action";
   }
 }

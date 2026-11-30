@@ -70,6 +70,20 @@ func (mr *MockChannelServiceGatewayMockRecorder) CreateChannel(ctx, candidate an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateChannel", reflect.TypeOf((*MockChannelServiceGateway)(nil).CreateChannel), ctx, candidate)
 }
 
+// DeleteChannel mocks base method.
+func (m *MockChannelServiceGateway) DeleteChannel(ctx context.Context, id string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteChannel", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteChannel indicates an expected call of DeleteChannel.
+func (mr *MockChannelServiceGatewayMockRecorder) DeleteChannel(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteChannel", reflect.TypeOf((*MockChannelServiceGateway)(nil).DeleteChannel), ctx, id)
+}
+
 // GetChannel mocks base method.
 func (m *MockChannelServiceGateway) GetChannel(ctx context.Context, id string) (channeladmin.Channel, error) {
 	m.ctrl.T.Helper()
@@ -98,6 +112,34 @@ func (m *MockChannelServiceGateway) ListChannels(ctx context.Context) ([]channel
 func (mr *MockChannelServiceGatewayMockRecorder) ListChannels(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListChannels", reflect.TypeOf((*MockChannelServiceGateway)(nil).ListChannels), ctx)
+}
+
+// MoveChannelDown mocks base method.
+func (m *MockChannelServiceGateway) MoveChannelDown(ctx context.Context, id string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "MoveChannelDown", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// MoveChannelDown indicates an expected call of MoveChannelDown.
+func (mr *MockChannelServiceGatewayMockRecorder) MoveChannelDown(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MoveChannelDown", reflect.TypeOf((*MockChannelServiceGateway)(nil).MoveChannelDown), ctx, id)
+}
+
+// MoveChannelUp mocks base method.
+func (m *MockChannelServiceGateway) MoveChannelUp(ctx context.Context, id string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "MoveChannelUp", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// MoveChannelUp indicates an expected call of MoveChannelUp.
+func (mr *MockChannelServiceGatewayMockRecorder) MoveChannelUp(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MoveChannelUp", reflect.TypeOf((*MockChannelServiceGateway)(nil).MoveChannelUp), ctx, id)
 }
 
 // NewChannelDraft mocks base method.

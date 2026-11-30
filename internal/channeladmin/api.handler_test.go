@@ -265,3 +265,43 @@ func (s *HandlerTestSuite) TestEditChannelWithMissingChannel() {
 
 	s.Equal(http.StatusNotFound, rec.Code)
 }
+
+func (s *HandlerTestSuite) expectReorderedList() {
+	s.service.EXPECT().ListChannels(gomock.Any()).Return([]channeladmin.Channel{s.existingChannel()}, nil)
+}
+
+func (s *HandlerTestSuite) TestDeleteChannelSuccessfully() {
+	s.service.EXPECT().DeleteChannel(gomock.Any(), "b").Return(nil)
+	s.expectReorderedList()
+
+	rec := s.serve(s.handler.DeleteChannel, "channel_id", "b")
+
+	s.Equal(http.StatusOK, rec.Code)
+	s.Contains(rec.Body.String(), `class="channels"`)
+}
+
+func (s *HandlerTestSuite) TestDeleteChannelWithAPIFailure() {
+	s.service.EXPECT().DeleteChannel(gomock.Any(), "b").Return(channeladmin.ErrAPIUnavailable)
+
+	rec := s.serve(s.handler.DeleteChannel, "channel_id", "b")
+
+	s.Equal(http.StatusBadGateway, rec.Code)
+	s.Equal("channels-changed", rec.Header().Get("HX-Trigger-After-Settle"))
+}
+
+func (s *HandlerTestSuite) TestMoveChannelUpSuccessfully() {
+	s.service.EXPECT().MoveChannelUp(gomock.Any(), "b").Return(nil)
+	s.expectReorderedList()
+
+	rec := s.serve(s.handler.MoveChannelUp, "channel_id", "b")
+
+	s.Equal(http.StatusOK, rec.Code)
+}
+
+func (s *HandlerTestSuite) TestMoveChannelDownWithMissingChannel() {
+	s.service.EXPECT().MoveChannelDown(gomock.Any(), "b").Return(channeladmin.ErrChannelNotFound)
+
+	rec := s.serve(s.handler.MoveChannelDown, "channel_id", "b")
+
+	s.Equal(http.StatusNotFound, rec.Code)
+}
