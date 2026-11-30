@@ -51,3 +51,18 @@ services:
     ports:
       # Open to the intranet so the TVs can reach it
       - "${CORE_BIND:-0.0.0.0}:${CORE_PORT:-9291}:9291"
+
+  web:
+    build:
+      context: .
+      dockerfile: build/web/Dockerfile
+    image: rodritv-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_URL: http://api:9290
+    ports:
+      # Open to the intranet so phones and laptops can reach it. No authentication
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-9292}:9292"
