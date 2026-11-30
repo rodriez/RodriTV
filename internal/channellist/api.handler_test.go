@@ -71,3 +71,40 @@ func (s *HandlerTestSuite) TestGetListWithoutAvailableList() {
 	s.Equal(http.StatusNotFound, rec.Code)
 	s.JSONEq(`{"title":"Not Found","detail":"Resource not exist","errors":["channel list not available"]}`, rec.Body.String())
 }
+
+func (s *HandlerTestSuite) reload() *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, "http://192.168.0.10:9291/channels/reload", nil)
+	rec := httptest.NewRecorder()
+
+	s.handler.Reload(rec, req)
+
+	return rec
+}
+
+func (s *HandlerTestSuite) TestReloadSuccessfully() {
+	s.service.EXPECT().Load(gomock.Any()).Return(nil)
+
+	rec := s.reload()
+
+	s.Equal(http.StatusOK, rec.Code)
+	s.Equal("application/json", rec.Header().Get("Content-Type"))
+	s.JSONEq(`{"updated":true}`, rec.Body.String())
+}
+
+func (s *HandlerTestSuite) TestReloadWithUnavailableSource() {
+	s.service.EXPECT().Load(gomock.Any()).Return(channellist.ErrSourceUnavailable)
+
+	rec := s.reload()
+
+	s.Equal(http.StatusOK, rec.Code)
+	s.JSONEq(`{"updated":false}`, rec.Body.String())
+}
+
+func (s *HandlerTestSuite) TestReloadWithUnwritableStore() {
+	s.service.EXPECT().Load(gomock.Any()).Return(channellist.ErrListNotSaved)
+
+	rec := s.reload()
+
+	s.Equal(http.StatusOK, rec.Code)
+	s.JSONEq(`{"updated":false}`, rec.Body.String())
+}

@@ -45,7 +45,7 @@ El administrador ve los canales en la Web y puede modificar su nombre, logo, pos
 
 - Se muestran los canales `ACTIVE` y `PAUSED`.
 - Una edición debe cumplir las mismas reglas de validación que el alta.
-- Editar un canal no interrumpe a quien lo está mirando: Core sigue usando la señal en curso. Los cambios llegan a Core al reiniciarlo o regenerar la lista.
+- Editar un canal no interrumpe a quien lo está mirando: Core sigue usando la señal en curso. Los cambios llegan a Core al reiniciarlo o regenerar la lista; un canal encendido toma las señales nuevas recién cuando se apaga o Core se reinicia.
 
 ### FEAT-0003 — Estados del canal
 
@@ -166,9 +166,13 @@ Al consultar un canal apagado, el televidente ve de inmediato un video con el te
 
 El administrador puede pedir desde la Web que Core regenere su lista de canales, sin reiniciarlo.
 
-- Core expone un endpoint que dispara la regeneración.
-- Si la API no está disponible, Core no hace nada: conserva su lista actual y no devuelve error.
+- Core expone un endpoint que dispara la regeneración: `POST /channels/reload`.
+- Si la API no está disponible, Core no hace nada: conserva su lista actual y no devuelve error. Lo mismo si no puede guardar la lista nueva.
+- La respuesta indica si la lista se actualizó: `{"updated": true}` o `{"updated": false}`.
 - Al regenerar, Core vuelve a leer los canales desde la API y aplica los cambios.
+- Las cargas de la lista van de a una: si hay otra en curso, la regeneración espera a que termine.
+- La regeneración no toca los canales encendidos: siguen con las señales que tenían hasta apagarse (ver [FEAT-0011](#feat-0011--retransmisión-compartida)). Un canal que se pausó o eliminó deja de responder en su `.m3u8`.
+- Core rechaza el pedido si un navegador lo envía desde otro origen.
 
 ### FEAT-0014 — Estado en vivo
 
