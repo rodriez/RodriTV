@@ -22,7 +22,7 @@ Que el Administrador pida la regeneración desde RodriTV Web (FEAT-0017).
 - [x] Un botón "Regenerar la lista" pide a Core la regeneración a través del BFF, con la dirección de `CORE_URL`.
 - [x] Muestra "Lista actualizada" o "No se pudo actualizar; se conserva la anterior".
 - [x] Si Core no responde, lo avisa.
-- [ ] El botón se usa bien en celular y en laptop.
+- [x] El botón se usa bien en celular y en laptop.
 - [x] `CLAUDE.md` indica `CORE_URL` en la forma de correr la Web.
 
 ## Dependencias
