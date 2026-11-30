@@ -59,6 +59,19 @@ func (s *TimelineTestSuite) TestConnectionWithoutOverlapMarksDiscontinuity() {
 	s.False(window.Segments[3].Discontinuity)
 }
 
+func (s *TimelineTestSuite) TestAnotherSourceWithTheSameKeysIsNotDiscarded() {
+	timeline := broadcast.NewTimeline(0)
+
+	timeline.Ingest(s.batch(1, 2), true)
+	timeline.ForgetSource()
+	timeline.Ingest(s.batch(1, 2), true)
+	window, ok := timeline.Window()
+
+	s.Require().True(ok)
+	s.Equal([]string{"1", "2", "1", "2"}, s.data(window))
+	s.True(window.Segments[2].Discontinuity)
+}
+
 func (s *TimelineTestSuite) TestBufferHoldsVideoBack() {
 	timeline := broadcast.NewTimeline(8 * time.Second)
 
