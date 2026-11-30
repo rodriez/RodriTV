@@ -9,6 +9,8 @@ type ChannelAPIGateway interface {
 	List(ctx context.Context) ([]Channel, error)
 	// Get returns an empty Channel if it does not exist.
 	Get(ctx context.Context, id string) (Channel, error)
+	// Create registers a new channel. The API assigns its ID.
+	Create(ctx context.Context, candidate *Channel) error
 	// Replace overwrites every attribute of the channel.
 	Replace(ctx context.Context, candidate *Channel) error
 }

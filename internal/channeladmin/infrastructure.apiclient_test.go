@@ -107,3 +107,24 @@ func (s *APIClientTestSuite) TestReplaceWithMissingChannel() {
 
 	s.ErrorIs(err, channeladmin.ErrChannelNotFound)
 }
+
+func (s *APIClientTestSuite) TestCreateSuccessfully() {
+	client := s.clientFor(http.StatusCreated, channelJSON)
+	candidate := s.existingChannel()
+
+	err := client.Create(context.Background(), &candidate)
+
+	s.Require().NoError(err)
+	s.Equal(http.MethodPost, s.method)
+	s.Equal("/api/v1/channels", s.path)
+	s.JSONEq(channelJSON, s.sent)
+}
+
+func (s *APIClientTestSuite) TestCreateWithRejectedData() {
+	client := s.clientFor(http.StatusBadRequest, "")
+	candidate := s.existingChannel()
+
+	err := client.Create(context.Background(), &candidate)
+
+	s.ErrorIs(err, channeladmin.ErrRejectedByAPI)
+}

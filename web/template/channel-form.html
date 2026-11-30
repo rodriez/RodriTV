@@ -1,0 +1,46 @@
+{{define "channel-form" -}}
+<form class="channel-form" novalidate {{if .ID}}hx-put="/channels/{{.ID}}"{{else}}hx-post="/channels"{{end}} hx-target="#channels" hx-disabled-elt="find button[type=submit]" hx-disinherit="hx-disabled-elt">
+  <h2>{{if .ID}}Editar canal{{else}}Nuevo canal{{end}}</h2>
+  <label>Nombre <input type="text" name="name" value="{{.Name}}" autocomplete="off"></label>
+  <label>URL del logo (opcional) <input type="text" inputmode="url" name="logo" value="{{.Logo}}" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <label>Posición <input type="number" inputmode="numeric" min="0" name="listPosition" value="{{.ListPosition}}"></label>
+  {{if .ID -}}
+  <label>Estado
+    <select name="status">
+      <option value="ACTIVE"{{if .Active}} selected{{end}}>Activo</option>
+      <option value="PAUSED"{{if not .Active}} selected{{end}}>Pausado</option>
+    </select>
+  </label>
+  {{- else -}}
+  <p class="hint">El canal se crea pausado.</p>
+  {{- end}}
+  <div class="signals">
+    {{range .Signals}}{{template "signal" .}}{{end}}
+  </div>
+  <button type="button" data-add-signal>Agregar señal</button>
+  <template>{{template "signal" .Blank}}</template>
+  <div class="form-actions">
+    <button type="submit">Guardar</button>
+    <button type="button" hx-get="/channels" hx-target="#channels">Cancelar</button>
+  </div>
+</form>
+{{- end}}
+
+{{define "signal" -}}
+<fieldset class="signal">
+  <legend>Señal <span data-number>{{.Number}}</span></legend>
+  <label>URL <input type="text" inputmode="url" name="signals.{{.Index}}.url" value="{{.URL}}" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <label>Prioridad (la más baja va primero) <input type="number" inputmode="numeric" min="1" name="signals.{{.Index}}.priority" value="{{if .Priority}}{{.Priority}}{{end}}"></label>
+  <label class="check"><input type="checkbox" data-need-browser name="signals.{{.Index}}.needBrowser"{{if .NeedBrowser}} checked{{end}}> Necesita navegador</label>
+  <p class="browser-notice">Las señales que necesitan navegador todavía no se reproducen.</p>
+  <label class="check"><input type="checkbox" name="signals.{{.Index}}.needRefresh"{{if .NeedRefresh}} checked{{end}}> Necesita refresco</label>
+  <label>Refresco cada (segundos, mínimo 5) <input type="number" inputmode="numeric" min="5" name="signals.{{.Index}}.refreshRateSeconds" value="{{if .RefreshRateSeconds}}{{.RefreshRateSeconds}}{{end}}"></label>
+  <label class="check"><input type="checkbox" name="signals.{{.Index}}.bufferEnabled"{{if .BufferEnabled}} checked{{end}}> Usar buffer</label>
+  <label>Tamaño del buffer (segundos) <input type="number" inputmode="numeric" min="1" name="signals.{{.Index}}.bufferSize" value="{{if .BufferSize}}{{.BufferSize}}{{end}}"></label>
+  <button type="button" data-remove-signal>Quitar señal</button>
+</fieldset>
+{{- end}}
+
+{{define "saved" -}}
+<div hx-get="/channels" hx-trigger="load" hx-target="#channels"></div>
+{{- end}}

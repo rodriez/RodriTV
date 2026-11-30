@@ -110,3 +110,133 @@ func (s *ServiceTestSuite) TestPauseChannelWithReplaceFailure() {
 	s.ErrorIs(err, channeladmin.ErrAPIUnavailable)
 	s.Equal(channeladmin.Channel{}, channel)
 }
+
+func (s *ServiceTestSuite) newChannel() channeladmin.Channel {
+	return channeladmin.Channel{
+		Name: "Deportes", ListPosition: 3, Status: channeladmin.ChannelStatusPaused,
+		Signals: []channeladmin.Signal{{URL: "https://example.com/live.m3u8", Priority: 1}},
+	}
+}
+
+func (s *ServiceTestSuite) expectRegistered() {
+	s.api.EXPECT().List(gomock.Any()).Return([]channeladmin.Channel{
+		s.existingChannel(channeladmin.ChannelStatusActive),
+		{ID: "gone", ListPosition: 3, Status: channeladmin.ChannelStatusDeleted},
+	}, nil)
+}
+
+func (s *ServiceTestSuite) createInvalid(change func(*channeladmin.Channel)) error {
+	candidate := s.newChannel()
+	change(&candidate)
+	s.expectRegistered()
+
+	return s.service.CreateChannel(context.Background(), candidate)
+}
+
+func (s *ServiceTestSuite) TestCreateChannelSuccessfully() {
+	expected := s.newChannel()
+	candidate := s.newChannel()
+	candidate.ID, candidate.Status = "chosen", channeladmin.ChannelStatusActive
+	s.expectRegistered()
+	s.api.EXPECT().Create(gomock.Any(), &expected).Return(nil)
+
+	s.NoError(s.service.CreateChannel(context.Background(), candidate))
+}
+
+func (s *ServiceTestSuite) TestCreateChannelWithoutName() {
+	err := s.createInvalid(func(c *channeladmin.Channel) { c.Name = "" })
+
+	s.ErrorIs(err, channeladmin.ErrInvalidName)
+}
+
+func (s *ServiceTestSuite) TestCreateChannelWithNegativePosition() {
+	err := s.createInvalid(func(c *channeladmin.Channel) { c.ListPosition = -1 })
+
+	s.ErrorIs(err, channeladmin.ErrInvalidListPosition)
+}
+
+func (s *ServiceTestSuite) TestCreateChannelWithRepeatedPosition() {
+	err := s.createInvalid(func(c *channeladmin.Channel) { c.ListPosition = 2 })
+
+	s.ErrorIs(err, channeladmin.ErrRepeatedListPosition)
+}
+
+func (s *ServiceTestSuite) TestCreateChannelWithoutSignals() {
+	err := s.createInvalid(func(c *channeladmin.Channel) { c.Signals = nil })
+
+	s.ErrorIs(err, channeladmin.ErrEmptySignals)
+}
+
+func (s *ServiceTestSuite) TestCreateChannelWithTooManySignals() {
+	err := s.createInvalid(func(c *channeladmin.Channel) { c.Signals = make([]channeladmin.Signal, 6) })
+
+	s.ErrorIs(err, channeladmin.ErrTooManySignals)
+}
+
+func (s *ServiceTestSuite) TestCreateChannelWithoutSignalURL() {
+	err := s.createInvalid(func(c *channeladmin.Channel) { c.Signals[0].URL = "" })
+
+	s.ErrorIs(err, channeladmin.ErrInvalidSignalURL)
+}
+
+func (s *ServiceTestSuite) TestCreateChannelWithInvalidPriority() {
+	err := s.createInvalid(func(c *channeladmin.Channel) { c.Signals[0].Priority = 0 })
+
+	s.ErrorIs(err, channeladmin.ErrInvalidSignalPriority)
+}
+
+func (s *ServiceTestSuite) TestCreateChannelWithRepeatedPriority() {
+	err := s.createInvalid(func(c *channeladmin.Channel) { c.Signals = append(c.Signals, c.Signals[0]) })
+
+	s.Equal(channeladmin.SignalError{Number: 2, Cause: channeladmin.ErrRepeatedPriority}, err)
+}
+
+func (s *ServiceTestSuite) TestCreateChannelWithShortRefresh() {
+	err := s.createInvalid(func(c *channeladmin.Channel) {
+		c.Signals[0].NeedRefresh, c.Signals[0].RefreshRateSeconds = true, 4
+	})
+
+	s.ErrorIs(err, channeladmin.ErrInvalidRefreshRate)
+}
+
+func (s *ServiceTestSuite) TestCreateChannelWithEmptyBuffer() {
+	err := s.createInvalid(func(c *channeladmin.Channel) { c.Signals[0].BufferEnabled = true })
+
+	s.ErrorIs(err, channeladmin.ErrInvalidBufferSize)
+}
+
+func (s *ServiceTestSuite) TestUpdateChannelKeepingItsPosition() {
+	candidate := s.existingChannel(channeladmin.ChannelStatusPaused)
+	s.api.EXPECT().Get(gomock.Any(), "a").Return(s.existingChannel(channeladmin.ChannelStatusActive), nil)
+	s.expectRegistered()
+	s.api.EXPECT().Replace(gomock.Any(), &candidate).Return(nil)
+
+	s.NoError(s.service.UpdateChannel(context.Background(), candidate))
+}
+
+func (s *ServiceTestSuite) TestUpdateChannelWithDeletedStatus() {
+	s.api.EXPECT().Get(gomock.Any(), "a").Return(s.existingChannel(channeladmin.ChannelStatusActive), nil)
+	s.expectRegistered()
+
+	err := s.service.UpdateChannel(context.Background(), s.existingChannel(channeladmin.ChannelStatusDeleted))
+
+	s.ErrorIs(err, channeladmin.ErrInvalidStatus)
+}
+
+func (s *ServiceTestSuite) TestUpdateChannelWithMissingChannel() {
+	s.api.EXPECT().Get(gomock.Any(), "a").Return(channeladmin.Channel{}, nil)
+
+	err := s.service.UpdateChannel(context.Background(), s.existingChannel(channeladmin.ChannelStatusActive))
+
+	s.ErrorIs(err, channeladmin.ErrChannelNotFound)
+}
+
+func (s *ServiceTestSuite) TestNewChannelDraftTakesNextPosition() {
+	s.expectRegistered()
+
+	draft, err := s.service.NewChannelDraft(context.Background())
+
+	s.Require().NoError(err)
+	s.Equal(3, draft.ListPosition)
+	s.Equal([]channeladmin.Signal{{Priority: 1}}, draft.Signals)
+}

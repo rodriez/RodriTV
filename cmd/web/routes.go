@@ -18,6 +18,10 @@ func initRoutes() {
 	http.HandleFunc("GET /static/{file}", channelHandler.GetAsset)
 
 	http.HandleFunc("GET /channels", channelHandler.ListChannels)
+	http.HandleFunc("GET /channels/new", channelHandler.NewChannel)
+	http.HandleFunc("POST /channels", channelHandler.CreateChannel)
+	http.HandleFunc("GET /channels/{channel_id}/edit", channelHandler.EditChannel)
+	http.HandleFunc("PUT /channels/{channel_id}", channelHandler.UpdateChannel)
 	http.HandleFunc("POST /channels/{channel_id}/activate", channelHandler.ActivateChannel)
 	http.HandleFunc("POST /channels/{channel_id}/pause", channelHandler.PauseChannel)
 }

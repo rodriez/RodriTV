@@ -12,7 +12,10 @@
 <body>
   <header>
     <h1>RodriTV</h1>
-    <button type="button" hx-get="/channels" hx-target="#channels">Actualizar</button>
+    <span class="actions">
+      <button type="button" hx-get="/channels/new" hx-target="#channels">Nuevo canal</button>
+      <button type="button" hx-get="/channels" hx-target="#channels">Actualizar</button>
+    </span>
   </header>
   <main>
     <div id="alerts" role="alert"></div>
