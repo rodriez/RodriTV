@@ -11,7 +11,7 @@
 - **Riesgo:** medio
 - **Tamaño:** M
 - **Presupuesto:** M 4 %
-- **Consumo real:** sin dato
+- **Consumo real:** 11 % → 12 % = 1 % (aproximado: el 11 % se leyó al cerrar TASK-0001, no al tomar esta)
 - **Iteraciones:** 0/3
 - **Forzada por el colaborador:** no
 
