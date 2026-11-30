@@ -71,6 +71,11 @@ API_PORT=9290
 CORE_BIND=0.0.0.0
 CORE_PORT=9291
 
+# Address and port where the Web is published. Anyone who reaches it can manage
+# the channels, there is no authentication
+WEB_BIND=0.0.0.0
+WEB_PORT=9292
+
 # PostgreSQL. These are applied only when the database is first created
 POSTGRES_USER=rodritv
 POSTGRES_PASSWORD=$password
@@ -93,6 +98,9 @@ echo "  ${compose[*]} ps|logs|stop|up -d|down"
 
 # The port may have been changed in the .env file
 core_port="$(sed -n 's/^CORE_PORT=//p' "$ENV_FILE")"
+web_port="$(sed -n 's/^WEB_PORT=//p' "$ENV_FILE")"
+echo
+echo "Web to manage the channels: http://<this-machine-ip>:${web_port:-9292}"
 echo
 echo "Channel list for the TVs: http://<this-machine-ip>:${core_port:-9291}/channels.m3u"
 echo "Core reads the channels when it starts, and keeps the last list it read."
