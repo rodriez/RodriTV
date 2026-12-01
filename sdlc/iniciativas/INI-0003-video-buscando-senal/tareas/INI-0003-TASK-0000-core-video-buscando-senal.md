@@ -2,16 +2,16 @@
 
 - **Iniciativa:** INI-0003
 - **Tipo:** funcionalidad
-- **Estado:** pendiente
+- **Estado:** en curso
 - **Colaborador:** Rodrigo Frias
-- **Asignada a:** nadie
+- **Asignada a:** agente Claude Sonnet 5.5
 - **Rama:** INI-0003-TASK-0000
 - **Proyecto:** core
 - **Integrable sola:** sí
 - **Riesgo:** alto
 - **Tamaño:** M
 - **Presupuesto:** M 4 %
-- **Consumo real:**
+- **Consumo real:** al empezar 13 % semanal
 - **Iteraciones:** 0/3
 - **Forzada por el colaborador:** no
 
