@@ -12,7 +12,7 @@
 - **Tamaño:** M
 - **Presupuesto:** M 4 %
 - **Consumo real:** semanal 13 % → 13 % = menos de 1 % (aproximado)
-- **Iteraciones:** 0/3
+- **Iteraciones:** 1/3
 - **Forzada por el colaborador:** no
 
 ## Qué y para qué

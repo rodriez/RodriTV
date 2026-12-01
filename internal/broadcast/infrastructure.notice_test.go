@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/rodriez/RodriTV/internal/broadcast"
-	"github.com/rodriez/RodriTV/video"
+	"github.com/rodriez/RodriTV/assets"
 	"github.com/stretchr/testify/suite"
 )
 
@@ -47,7 +47,7 @@ func (s *NoticeTestSuite) TestLoadNoticeWithEmptyFolder() {
 }
 
 func (s *NoticeTestSuite) TestEmbeddedSearchingVideoIsLoaded() {
-	notice, err := broadcast.LoadNotice(video.Files, "buscando-senal", 2*time.Second)
+	notice, err := broadcast.LoadNotice(assets.Files, "video/buscando-senal", 2*time.Second)
 
 	s.Require().NoError(err)
 	s.Len(notice.Segments, 30)

@@ -14,7 +14,7 @@ This is a monorepo that follows [golang-standards/project-layout](https://github
 
 - `cmd/<executable>/`: one folder per executable. All its initialization happens there: objects, external connections, servers, etc.
 - `web/`: static files (`static/`) and server-side templates (`template/`) of RodriTV Web. `files.go` embeds them and `cmd/web` injects them into the handler. Never put such assets under `internal/`.
-- `video/`: notice videos that RodriTV Core broadcasts instead of a signal, already cut into MPEG-TS segments. `files.go` embeds them and `cmd/core` injects them into the broadcasts; `generate.sh` rebuilds them (macOS with ffmpeg).
+- `assets/`: embedded files other than web pages. `assets/video/` holds the notice videos that RodriTV Core broadcasts instead of a signal, already cut into MPEG-TS segments; `files.go` embeds them and `cmd/core` injects them into the broadcasts. `scripts/video/generate.sh` rebuilds them (macOS with ffmpeg).
 - `build/<executable>/Dockerfile`: one Dockerfile per executable. The build context is the repository root.
 - `internal/<module>/`: one folder per module, and each module corresponds to a concept of the product domain. Modules apply clean architecture and hexagonal (ports and adapters) patterns.
 - `scripts/`: database definitions (`scripts/db/`) and install/uninstall scripts.
