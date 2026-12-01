@@ -23,3 +23,4 @@ Una línea por término, en orden alfabético. Solo se agregan términos aprobad
 | Sesión de origen | Uso de una dirección obtenida de la fuente, desde que se pide hasta que se reemplaza | — | INI-0000 |
 | Señal | Fuente de transmisión de un canal; un canal tiene hasta 5 | Canal | docs/main.md |
 | Televidente | Quien mira los canales con SSIPTV | Administrador | docs/main.md |
+| Video de aviso | Video propio que Core transmite en lugar de la señal, como "Buscando señal" | Señal | INI-0003 |
