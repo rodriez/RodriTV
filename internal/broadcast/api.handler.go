@@ -29,7 +29,7 @@ func NewHandler(service BroadcastServiceGateway) Handler {
 //   - w: response writer.
 //   - r: request.
 func (h *Handler) GetPlaylist(w http.ResponseWriter, r *http.Request) {
-	window, err := h.service.Window(r.Context(), r.PathValue("channel_id"))
+	window, err := h.service.Window(r.PathValue("channel_id"))
 	if err != nil {
 		apiErr := FromError(err)
 		apiErr.write(w)

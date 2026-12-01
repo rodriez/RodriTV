@@ -26,8 +26,8 @@ func (s *ServiceTestSuite) SetupTest() {
 	ctrl := gomock.NewController(s.T())
 	s.source = NewMockSignalSourceGateway(ctrl)
 	s.extractor = NewMockExtractorGateway(ctrl)
-	timing := broadcast.Timing{IdleTimeout: time.Hour, ReadyMargin: 200 * time.Millisecond, RetryDelay: time.Millisecond}
-	s.service = broadcast.NewService(s.source, timing, s.extractor)
+	timing := broadcast.Timing{IdleTimeout: time.Hour, RetryDelay: time.Millisecond}
+	s.service = broadcast.NewService(s.source, broadcast.Notice{}, timing, s.extractor)
 }
 
 func (s *ServiceTestSuite) TearDownTest() {
@@ -53,11 +53,12 @@ func (s *ServiceTestSuite) TestViewersShareOneBroadcast() {
 	var wg sync.WaitGroup
 	for range 5 {
 		wg.Go(func() {
-			_, err := s.service.Window(context.Background(), "a")
+			_, err := s.service.Window("a")
 			s.NoError(err)
 		})
 	}
 	wg.Wait()
+	s.awaitVideo(0)
 	segment, err := s.service.Segment("a", 0)
 
 	s.NoError(err)
@@ -72,8 +73,7 @@ func (s *ServiceTestSuite) TestIdleBroadcastIsStopped() {
 			defer close(stopped)
 			return deliverOneSegment(ctx, signal, sink)
 		})
-	_, err := s.service.Window(context.Background(), "a")
-	s.Require().NoError(err)
+	s.awaitVideo(0)
 
 	s.service.StopIdle(time.Now().Add(59 * time.Minute))
 	_, errBefore := s.service.Segment("a", 0)
@@ -96,9 +96,7 @@ func (s *ServiceTestSuite) TestLostSignalIsRetried() {
 		s.extractor.EXPECT().Extract(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(deliverOneSegment),
 	)
 
-	_, err := s.service.Window(context.Background(), "a")
-
-	s.NoError(err)
+	s.awaitVideo(0)
 }
 
 func (s *ServiceTestSuite) TestLowestPrioritySupportedSignalIsUsed() {
@@ -108,16 +106,14 @@ func (s *ServiceTestSuite) TestLowestPrioritySupportedSignalIsUsed() {
 	s.extractor.EXPECT().Supports(gomock.Any()).DoAndReturn(func(sig broadcast.Signal) bool { return !sig.NeedBrowser }).AnyTimes()
 	s.extractor.EXPECT().Extract(gomock.Any(), second, gomock.Any()).DoAndReturn(deliverOneSegment)
 
-	_, err := s.service.Window(context.Background(), "a")
-
-	s.NoError(err)
+	s.awaitVideo(0)
 }
 
 func (s *ServiceTestSuite) TestWindowWithoutSupportedSignal() {
 	s.source.EXPECT().Signals("a").Return([]broadcast.Signal{{URL: "web", NeedBrowser: true}}, nil)
 	s.extractor.EXPECT().Supports(gomock.Any()).Return(false)
 
-	_, err := s.service.Window(context.Background(), "a")
+	_, err := s.service.Window("a")
 
 	s.ErrorIs(err, broadcast.ErrChannelNotPlayable)
 }
@@ -125,22 +121,51 @@ func (s *ServiceTestSuite) TestWindowWithoutSupportedSignal() {
 func (s *ServiceTestSuite) TestWindowWithUnpublishedChannel() {
 	s.source.EXPECT().Signals("a").Return(nil, broadcast.ErrChannelNotPlayable)
 
-	_, err := s.service.Window(context.Background(), "a")
+	_, err := s.service.Window("a")
 
 	s.ErrorIs(err, broadcast.ErrChannelNotPlayable)
 }
 
-func (s *ServiceTestSuite) TestWindowWithoutVideoInTime() {
+func (s *ServiceTestSuite) TestWindowOffersTheNoticeWhileTheSignalIsNotReady() {
+	notice := broadcast.Notice{Segments: [][]byte{[]byte("searching")}, SegmentDuration: time.Hour}
+	timing := broadcast.Timing{IdleTimeout: time.Hour, RetryDelay: time.Millisecond}
+	service := broadcast.NewService(s.source, notice, timing, s.extractor)
 	s.givenPlayableChannel()
-	s.extractor.EXPECT().Extract(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
-		func(ctx context.Context, _ broadcast.Signal, _ broadcast.SegmentSinkGateway) error {
-			<-ctx.Done()
-			return ctx.Err()
-		})
+	s.extractor.EXPECT().Extract(gomock.Any(), gomock.Any(), gomock.Any()).Return(broadcast.ErrSignalLost).AnyTimes()
 
-	_, err := s.service.Window(context.Background(), "a")
+	defer service.StopIdle(time.Now().Add(2 * time.Hour))
 
-	s.ErrorIs(err, broadcast.ErrNotReady)
+	window, err := service.Window("a")
+
+	s.Require().NoError(err)
+	s.Require().Len(window.Segments, 3)
+	s.Equal("searching", string(window.Segments[0].Data))
+}
+
+func (s *ServiceTestSuite) TestNoticeIsOfferedAgainAfterTheBroadcastStops() {
+	notice := broadcast.Notice{Segments: [][]byte{[]byte("searching")}, SegmentDuration: time.Hour}
+	s.service = broadcast.NewService(s.source, notice, broadcast.DefaultTiming(), s.extractor)
+	s.givenPlayableChannel()
+	s.extractor.EXPECT().Extract(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(deliverOneSegment).Times(2)
+	s.awaitVideo(3)
+
+	s.service.StopIdle(time.Now().Add(2 * time.Hour))
+	window, err := s.service.Window("a")
+
+	s.Require().NoError(err)
+	s.Equal("searching", string(window.Segments[0].Data))
+	s.Zero(window.MediaSequence)
+}
+
+// awaitVideo turns the channel on and waits for the video of the signal, which
+// takes the given segment number.
+func (s *ServiceTestSuite) awaitVideo(seq int64) {
+	_, err := s.service.Window("a")
+	s.Require().NoError(err)
+	s.Require().Eventually(func() bool {
+		segment, err := s.service.Segment("a", seq)
+		return err == nil && string(segment.Data) == "video"
+	}, time.Second, 5*time.Millisecond)
 }
 
 // givenSignals registers a channel with three signals, listed out of order,
@@ -179,9 +204,8 @@ func (s *ServiceTestSuite) TestFailoverFollowsPriorityAndKeepsTheWorkingSignal()
 	attempts := make(chan string, 10)
 	s.givenSignals(attempts, func(url string, _ int) bool { return url == "second" })
 
-	_, err := s.service.Window(context.Background(), "a")
+	s.awaitVideo(0)
 
-	s.NoError(err)
 	s.Equal("first", s.next(attempts))
 	s.Equal("second", s.next(attempts))
 	select {
@@ -200,9 +224,8 @@ func (s *ServiceTestSuite) TestFailoverGoesBackToTheFirstAfterTheLast() {
 		return attempt == 4
 	})
 
-	_, err := s.service.Window(context.Background(), "a")
+	s.awaitVideo(0)
 
-	s.NoError(err)
 	s.Equal("first", s.next(attempts))
 	s.Equal("second", s.next(attempts))
 	s.Equal("third", s.next(attempts))
@@ -210,15 +233,14 @@ func (s *ServiceTestSuite) TestFailoverGoesBackToTheFirstAfterTheLast() {
 }
 
 func (s *ServiceTestSuite) TestWaitsWhenEverySignalFailsAndStartsOver() {
-	timing := broadcast.Timing{IdleTimeout: time.Hour, ReadyMargin: time.Second, RetryDelay: 200 * time.Millisecond}
-	s.service = broadcast.NewService(s.source, timing, s.extractor)
+	timing := broadcast.Timing{IdleTimeout: time.Hour, RetryDelay: 200 * time.Millisecond}
+	s.service = broadcast.NewService(s.source, broadcast.Notice{}, timing, s.extractor)
 	attempts := make(chan string, 10)
 	s.givenSignals(attempts, func(_ string, attempt int) bool { return attempt == 4 })
 	started := time.Now()
 
-	_, err := s.service.Window(context.Background(), "a")
+	s.awaitVideo(0)
 
-	s.NoError(err)
 	s.GreaterOrEqual(time.Since(started), 200*time.Millisecond)
 	s.Equal("first", s.next(attempts))
 	s.Equal("second", s.next(attempts))

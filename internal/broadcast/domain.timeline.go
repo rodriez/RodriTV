@@ -17,11 +17,16 @@ const (
 )
 
 // Timeline joins the segments of a broadcast without repeating them, holds
-// back the buffered video and numbers what is delivered. It is safe for
-// concurrent use.
+// back the buffered video and numbers what is delivered. Until the signal has
+// video to deliver it offers the notice, and the signal continues its
+// numbering. It is safe for concurrent use.
 type Timeline struct {
 	mu          sync.RWMutex
 	bufferDelay time.Duration
+	notice      Notice
+	started     time.Time
+	live        bool      // the signal replaced the notice
+	noticeCount int64     // notice segments offered, fixed once live
 	segments    []Segment // increasing Seq, trimmed only at the front
 	nextSeq     int64
 	cumDisc     int64
@@ -29,20 +34,21 @@ type Timeline struct {
 	maxDuration float64
 	seen        map[string]struct{}
 	seenOrder   []string
-	updated     chan struct{}
 }
 
 // NewTimeline creates an empty Timeline.
 //
 // Parameters:
 //   - bufferDelay: video held back before delivering it.
+//   - notice: video offered until the signal is ready; it may be empty.
 //
 // Returns the timeline, by pointer because it holds a lock.
-func NewTimeline(bufferDelay time.Duration) *Timeline {
+func NewTimeline(bufferDelay time.Duration, notice Notice) *Timeline {
 	return &Timeline{
 		bufferDelay: bufferDelay,
+		notice:      notice,
+		started:     time.Now(),
 		seen:        make(map[string]struct{}),
-		updated:     make(chan struct{}),
 	}
 }
 
@@ -88,8 +94,10 @@ func (tl *Timeline) Ingest(batch []Candidate, initial bool) {
 
 	tl.evict()
 
-	close(tl.updated)
-	tl.updated = make(chan struct{})
+	if !tl.live && tl.publishedEnd() >= 0 {
+		tl.noticeCount = tl.notice.offered(time.Since(tl.started))
+		tl.live = true
+	}
 }
 
 // ForgetSource prepares the timeline for another signal, whose segments may be
@@ -117,41 +125,49 @@ func (tl *Timeline) HasSeen(keys []string) bool {
 	return tl.isSeen(keys)
 }
 
-// Updated returns a channel closed on the next ingestion.
-func (tl *Timeline) Updated() <-chan struct{} {
-	tl.mu.RLock()
-	defer tl.mu.RUnlock()
-
-	return tl.updated
-}
-
 // Window returns the segments currently offered. The boolean is false while
-// there is nothing to deliver, for instance while the buffer fills up.
+// there is nothing to deliver, which only happens without a notice.
 func (tl *Timeline) Window() (Window, bool) {
 	tl.mu.RLock()
 	defer tl.mu.RUnlock()
 
-	end := tl.publishedEnd()
-	if end < 0 {
+	// Numbers below noticeCount belong to the notice; the signal follows.
+	noticeCount := tl.noticeCount
+	if !tl.live {
+		noticeCount = tl.notice.offered(time.Since(tl.started))
+	}
+
+	last := noticeCount - 1
+	if end := tl.publishedEnd(); end >= 0 {
+		last = noticeCount + tl.segments[end].Seq
+	}
+	if last < 0 {
 		return Window{}, false
 	}
 
-	segments := slices.Clone(tl.segments[max(0, end-windowSize+1) : end+1])
+	var segments []Segment
+	for seq := max(0, last-windowSize+1); seq <= last; seq++ {
+		if segment, ok := tl.segment(seq, noticeCount); ok {
+			segments = append(segments, segment)
+		}
+	}
 
 	discSeq := segments[0].CumDiscontinuities
 	if segments[0].Discontinuity {
 		discSeq-- // its own tag is still listed
 	}
 
+	longest := max(tl.maxDuration, tl.notice.SegmentDuration.Seconds())
+
 	return Window{
 		MediaSequence:         segments[0].Seq,
 		DiscontinuitySequence: discSeq,
-		TargetDuration:        max(1, int(math.Ceil(tl.maxDuration))),
+		TargetDuration:        max(1, int(math.Ceil(longest))),
 		Segments:              segments,
 	}, true
 }
 
-// Segment looks up a retained segment.
+// Segment looks up a retained segment, of the notice or of the signal.
 //
 // Parameters:
 //   - seq: number of the segment in this broadcast.
@@ -161,10 +177,44 @@ func (tl *Timeline) Segment(seq int64) (Segment, bool) {
 	tl.mu.RLock()
 	defer tl.mu.RUnlock()
 
+	noticeCount := tl.noticeCount
+	if !tl.live {
+		noticeCount = tl.notice.offered(time.Since(tl.started))
+	}
+
+	return tl.segment(seq, noticeCount)
+}
+
+// segment looks up a segment by its number in the broadcast. The lock must be
+// held.
+//
+// Parameters:
+//   - seq: number of the segment.
+//   - noticeCount: notice segments that precede the signal.
+//
+// Returns the segment and whether it was found.
+func (tl *Timeline) segment(seq, noticeCount int64) (Segment, bool) {
+	if seq < 0 {
+		return Segment{}, false
+	}
+	if seq < noticeCount {
+		return tl.notice.segment(seq), true
+	}
+
 	for _, s := range tl.segments {
-		if s.Seq == seq {
-			return s, true
+		if s.Seq != seq-noticeCount {
+			continue
 		}
+
+		if noticeCount > 0 {
+			// The signal is a discontinuity after the notice, and keeps counting
+			// from the ones the notice had.
+			s.Discontinuity = s.Discontinuity || s.Seq == 0
+			s.CumDiscontinuities += tl.notice.segment(noticeCount-1).CumDiscontinuities + 1
+			s.Seq = seq
+		}
+
+		return s, true
 	}
 
 	return Segment{}, false

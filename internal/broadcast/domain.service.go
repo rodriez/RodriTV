@@ -14,8 +14,6 @@ import (
 type Timing struct {
 	// IdleTimeout stops a broadcast without viewers.
 	IdleTimeout time.Duration
-	// ReadyMargin is added to the buffer delay while waiting for the first video.
-	ReadyMargin time.Duration
 	// RetryDelay is the wait after every signal of a channel failed.
 	RetryDelay time.Duration
 }
@@ -24,7 +22,6 @@ type Timing struct {
 func DefaultTiming() Timing {
 	return Timing{
 		IdleTimeout: time.Hour,
-		ReadyMargin: 15 * time.Second,
 		RetryDelay:  30 * time.Second,
 	}
 }
@@ -63,6 +60,7 @@ type relay struct {
 // Service keeps one broadcast per channel, shared by all its viewers.
 type Service struct {
 	source     SignalSourceGateway
+	notice     Notice
 	extractors []ExtractorGateway
 	timing     Timing
 	mu         sync.Mutex
@@ -73,29 +71,29 @@ type Service struct {
 //
 // Parameters:
 //   - source: where the signals of a channel are found.
+//   - notice: video broadcast while a channel is turning on.
 //   - timing: times that rule the broadcasts.
 //   - extractors: the first one supporting a signal is used.
 //
 // Returns a Service with every channel off.
-func NewService(source SignalSourceGateway, timing Timing, extractors ...ExtractorGateway) Service {
+func NewService(source SignalSourceGateway, notice Notice, timing Timing, extractors ...ExtractorGateway) Service {
 	return Service{
 		source:     source,
+		notice:     notice,
 		extractors: extractors,
 		timing:     timing,
 		relays:     make(map[string]*relay),
 	}
 }
 
-// Window turns the channel on if needed and returns what it is offering,
-// waiting for the first video.
+// Window turns the channel on if needed and returns what it is offering: the
+// notice until the signal is ready, then the signal.
 //
 // Parameters:
-//   - ctx: request context.
 //   - channelID: channel identifier.
 //
-// Returns the window, ErrChannelNotPlayable, or ErrNotReady if no video
-// arrives in time.
-func (srv *Service) Window(ctx context.Context, channelID string) (Window, error) {
+// Returns the window, or ErrChannelNotPlayable.
+func (srv *Service) Window(channelID string) (Window, error) {
 	signals, err := srv.playables(channelID)
 	if err != nil {
 		return Window{}, err
@@ -108,23 +106,9 @@ func (srv *Service) Window(ctx context.Context, channelID string) (Window, error
 		bufferDelay = max(bufferDelay, p.signal.BufferDelay())
 	}
 
-	timeline := srv.turnOn(channelID, signals, bufferDelay)
+	window, _ := srv.turnOn(channelID, signals, bufferDelay).Window()
 
-	timeout := time.After(bufferDelay + srv.timing.ReadyMargin)
-	for {
-		updated := timeline.Updated()
-		if window, ok := timeline.Window(); ok {
-			return window, nil
-		}
-
-		select {
-		case <-updated:
-		case <-timeout:
-			return Window{}, ErrNotReady
-		case <-ctx.Done():
-			return Window{}, ErrNotReady
-		}
-	}
+	return window, nil
 }
 
 // Segment returns a segment of a running broadcast.
@@ -225,7 +209,7 @@ func (srv *Service) turnOn(channelID string, signals []playable, bufferDelay tim
 	// The broadcast outlives the request that started it.
 	ctx, cancel := context.WithCancel(context.Background())
 	started := &relay{
-		timeline: NewTimeline(bufferDelay),
+		timeline: NewTimeline(bufferDelay, srv.notice),
 		cancel:   cancel,
 		lastSeen: time.Now(),
 	}

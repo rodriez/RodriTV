@@ -8,14 +8,6 @@ func (e MissingResourceError) Error() string {
 	return string(e)
 }
 
-// UnavailableError represents a resource that cannot be served yet.
-type UnavailableError string
-
-// Error returns the unavailable error message as a string.
-func (e UnavailableError) Error() string {
-	return string(e)
-}
-
 // InfrastructureError represents an infrastructure layer error.
 type InfrastructureError string
 
@@ -29,8 +21,6 @@ const (
 	ErrChannelNotPlayable MissingResourceError = "channel not playable"
 	// ErrSegmentNotFound indicates the segment is not retained.
 	ErrSegmentNotFound MissingResourceError = "segment not found"
-	// ErrNotReady indicates the broadcast has no video yet.
-	ErrNotReady UnavailableError = "broadcast not ready"
 	// ErrSignalLost indicates the signal stopped responding.
 	ErrSignalLost InfrastructureError = "signal lost"
 	// ErrSourceRequest indicates a request to the source failed.
@@ -43,4 +33,6 @@ const (
 	ErrEmptySegment InfrastructureError = "empty segment"
 	// ErrStalledSource indicates the source stopped publishing new segments.
 	ErrStalledSource InfrastructureError = "source stalled"
+	// ErrInvalidNotice indicates a notice video cannot be read.
+	ErrInvalidNotice InfrastructureError = "invalid notice video"
 )
