@@ -3,7 +3,7 @@
 - **Id:** INI-0003
 - **Colaborador:** Rodrigo Frias
 - **Petición:** `sdlc/peticiones/2026-12-01-video-buscando-senal.md`
-- **Estado:** en curso
+- **Estado:** terminada
 - **Presupuesto de planificación:** 4 % — **Consumo real:** sin dato (13 % semanal al cerrar; sin lectura al empezar)
 
 ## Valor
