@@ -20,7 +20,6 @@ Cada feature tiene un identificador estable (`FEAT-XXXX`) para referenciarla des
 | [FEAT-0010](#feat-0010--reproducción-por-canal-m3u8) | Reproducción por canal `.m3u8` | Reproducción |
 | [FEAT-0011](#feat-0011--retransmisión-compartida) | Retransmisión compartida | Reproducción |
 | [FEAT-0012](#feat-0012--cambio-automático-de-señal) | Cambio automático de señal | Reproducción |
-| [FEAT-0013](#feat-0013--problemas-técnicos) | Problemas Técnicos | Reproducción |
 | [FEAT-0016](#feat-0016--buscando-señal) | Buscando señal | Reproducción |
 | [FEAT-0017](#feat-0017--regenerar-la-lista) | Regenerar la lista | Operación |
 | [FEAT-0014](#feat-0014--estado-en-vivo) | Estado en vivo | Operación |
@@ -59,7 +58,7 @@ El administrador puede activar y pausar un canal. El estado define dónde se ve 
 
 - Un canal que no figura en la lista tampoco responde en su endpoint `.m3u8`.
 - La retransmisión de un canal `PAUSED` nunca se inicia.
-- Si se pausa o elimina un canal que alguien está mirando, Core pasa a transmitirle el video de "Problemas Técnicos" cuando se entera del cambio.
+- Si se pausa o elimina un canal que alguien está mirando, su `.m3u8` deja de responder cuando Core se entera del cambio.
 - La Web refleja el cambio de estado al momento; la lista `.m3u` y los endpoints `.m3u8`, al reiniciar Core o [regenerar la lista](#feat-0017--regenerar-la-lista).
 
 ### FEAT-0004 — Eliminar canales
@@ -127,7 +126,7 @@ Core publica una única lista que SSIPTV carga para mostrar los canales.
 
 Cada canal se reproduce desde un endpoint `.m3u8` identificado por su id. El televidente recibe siempre la transmisión desde Core, no desde la fuente original.
 
-- Solo responden los canales `ACTIVE`. La excepción es quien ya estaba mirando un canal que se pausa o elimina (ver [FEAT-0003](#feat-0003--estados-del-canal)).
+- Solo responden los canales `ACTIVE`.
 
 ### FEAT-0011 — Retransmisión compartida
 
@@ -142,14 +141,8 @@ Cuando una señal se interrumpe, Core cambia a otra para que el televidente no p
 - La señal inicial es la de prioridad más baja en valor.
 - Al fallar, se pasa a la siguiente según el orden de prioridad.
 - La señal que responde se mantiene hasta que se corte o se apague Core. No se vuelve a una anterior solo porque se haya recuperado.
-
-### FEAT-0013 — Problemas Técnicos
-
-Si ninguna señal del canal está disponible, ya sea al encenderlo o durante la transmisión, Core transmite en bucle un video corto con el texto **"Problemas Técnicos"**, hasta que alguna señal vuelva.
-
 - Cuando fallan todas las señales, Core espera 30 segundos y reintenta desde el principio, en orden de prioridad.
 - Este ciclo se repite hasta que alguna señal responda.
-- El mismo video se muestra a quien está mirando un canal que se pausa o elimina. En ese caso no se reintentan las señales.
 
 ### FEAT-0016 — Buscando señal
 
@@ -158,7 +151,7 @@ Al consultar un canal apagado, el televidente ve de inmediato un video con el te
 - Aplica la primera vez que se consulta el canal y cuando se vuelve a él después de que la retransmisión se detuvo.
 - Cuando la señal está lista, Core cambia del video a la señal sin que el televidente perciba una interrupción.
 - Las señales se prueban en orden de prioridad.
-- Si ninguna logra transmitir, se pasa a [Problemas Técnicos](#feat-0013--problemas-técnicos).
+- Si ninguna logra transmitir, se sigue viendo "Buscando señal" mientras Core reintenta.
 
 ## Operación
 
