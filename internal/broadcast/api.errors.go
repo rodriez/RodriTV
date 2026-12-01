@@ -24,15 +24,10 @@ func (apiErr *ApiError) write(w http.ResponseWriter) {
 
 // FromError converts a domain error into an HTTP ApiError.
 // It receives err, the domain error to convert.
-// It returns a 404 ApiError for a missing resource, 503 if it is not available
-// yet, or 500 for any other error.
+// It returns a 404 ApiError for a missing resource, or 500 for any other error.
 func FromError(err error) ApiError {
 	if errors.As(err, new(MissingResourceError)) {
 		return NewApiError(http.StatusNotFound, "Resource not exist", err.Error())
-	}
-
-	if errors.As(err, new(UnavailableError)) {
-		return NewApiError(http.StatusServiceUnavailable, "Resource not available yet", err.Error())
 	}
 
 	return NewApiError(http.StatusInternalServerError, "Internal error")

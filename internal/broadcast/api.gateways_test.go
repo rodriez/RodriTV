@@ -10,7 +10,6 @@
 package broadcast_test
 
 import (
-	context "context"
 	reflect "reflect"
 
 	broadcast "github.com/rodriez/RodriTV/internal/broadcast"
@@ -57,16 +56,16 @@ func (mr *MockBroadcastServiceGatewayMockRecorder) Segment(channelID, seq any) *
 }
 
 // Window mocks base method.
-func (m *MockBroadcastServiceGateway) Window(ctx context.Context, channelID string) (broadcast.Window, error) {
+func (m *MockBroadcastServiceGateway) Window(channelID string) (broadcast.Window, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Window", ctx, channelID)
+	ret := m.ctrl.Call(m, "Window", channelID)
 	ret0, _ := ret[0].(broadcast.Window)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Window indicates an expected call of Window.
-func (mr *MockBroadcastServiceGatewayMockRecorder) Window(ctx, channelID any) *gomock.Call {
+func (mr *MockBroadcastServiceGatewayMockRecorder) Window(channelID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Window", reflect.TypeOf((*MockBroadcastServiceGateway)(nil).Window), ctx, channelID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Window", reflect.TypeOf((*MockBroadcastServiceGateway)(nil).Window), channelID)
 }

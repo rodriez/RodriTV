@@ -37,7 +37,7 @@ func (s *HandlerTestSuite) request(handle http.HandlerFunc, segment string) *htt
 }
 
 func (s *HandlerTestSuite) TestGetPlaylistSuccessfully() {
-	s.service.EXPECT().Window(gomock.Any(), "a").Return(broadcast.Window{
+	s.service.EXPECT().Window("a").Return(broadcast.Window{
 		MediaSequence:  7,
 		TargetDuration: 4,
 		Segments: []broadcast.Segment{
@@ -55,19 +55,11 @@ func (s *HandlerTestSuite) TestGetPlaylistSuccessfully() {
 }
 
 func (s *HandlerTestSuite) TestGetPlaylistWithUnplayableChannel() {
-	s.service.EXPECT().Window(gomock.Any(), "a").Return(broadcast.Window{}, broadcast.ErrChannelNotPlayable)
+	s.service.EXPECT().Window("a").Return(broadcast.Window{}, broadcast.ErrChannelNotPlayable)
 
 	rec := s.request(s.handler.GetPlaylist, "")
 
 	s.Equal(http.StatusNotFound, rec.Code)
-}
-
-func (s *HandlerTestSuite) TestGetPlaylistWithoutVideoYet() {
-	s.service.EXPECT().Window(gomock.Any(), "a").Return(broadcast.Window{}, broadcast.ErrNotReady)
-
-	rec := s.request(s.handler.GetPlaylist, "")
-
-	s.Equal(http.StatusServiceUnavailable, rec.Code)
 }
 
 func (s *HandlerTestSuite) TestGetSegmentSuccessfully() {

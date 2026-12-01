@@ -108,7 +108,7 @@ func (s *HLSExtractorTestSuite) SetupTest() {
 		BackoffMax:        20 * time.Millisecond,
 		MaxFailedSessions: 3,
 	})
-	s.sink = &recorder{Timeline: broadcast.NewTimeline(0)}
+	s.sink = &recorder{Timeline: broadcast.NewTimeline(0, broadcast.Notice{})}
 }
 
 func (s *HLSExtractorTestSuite) TearDownTest() {
@@ -189,18 +189,22 @@ func (s *HLSExtractorTestSuite) TestBroadcastSwitchesToTheSecondSourceWhenTheFir
 		{URL: backupServer.URL + "/live", Priority: 2},
 	}
 	extractor := s.extractor // the broadcast may outlive this test
-	service := broadcast.NewService(source, broadcast.Timing{IdleTimeout: time.Hour, ReadyMargin: time.Second, RetryDelay: time.Second}, &extractor)
+	service := broadcast.NewService(source, broadcast.Notice{}, broadcast.Timing{IdleTimeout: time.Hour, RetryDelay: time.Second}, &extractor)
 	defer service.StopIdle(time.Now().Add(2 * time.Hour))
-	_, err := service.Window(context.Background(), "a")
+	_, err := service.Window("a")
 	s.Require().NoError(err)
+	s.Require().Eventually(func() bool {
+		_, err := service.Segment("a", 0)
+		return err == nil
+	}, 3*time.Second, 20*time.Millisecond)
 
 	s.origin.mu.Lock()
 	s.origin.down = true
 	s.origin.mu.Unlock()
 
 	s.Eventually(func() bool {
-		window, err := service.Window(context.Background(), "a")
-		if err != nil || backup.resolutions() == 0 {
+		window, err := service.Window("a")
+		if err != nil || len(window.Segments) == 0 || backup.resolutions() == 0 {
 			return false
 		}
 		last := window.Segments[len(window.Segments)-1]
