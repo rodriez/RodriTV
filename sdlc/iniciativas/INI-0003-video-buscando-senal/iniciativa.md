@@ -4,7 +4,7 @@
 - **Colaborador:** Rodrigo Frias
 - **Petición:** `sdlc/peticiones/2026-12-01-video-buscando-senal.md`
 - **Estado:** aprobada
-- **Presupuesto de planificación:** 4 % — **Consumo real:** sin dato
+- **Presupuesto de planificación:** 4 % — **Consumo real:** sin dato (13 % semanal al cerrar; sin lectura al empezar)
 
 ## Valor
 Hoy el televidente que consulta un canal apagado espera sin ver nada, o recibe un error. Funcionó si en el televisor se ve "Buscando señal" y después el canal, sin tocar el control.
